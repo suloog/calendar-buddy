@@ -24,8 +24,10 @@ pub struct AgendaItem {
     /// An invitation awaiting the user's answer, drawn with a dashed outline and a light fill
     /// (`MOD-06-U04`).
     pub awaiting: bool,
-    /// An event the user declined, drawn struck through and faded (`MOD-06-F14`).
+    /// An event the user declined, drawn hollow and struck through (`MOD-06-F14`).
     pub declined: bool,
+    /// An event the user answered Maybe, drawn striped (`MOD-06-U07`).
+    pub maybe: bool,
     /// The link of its Google Meet call, which Join opens in the browser (`MOD-06-F18`).
     pub meet: Option<String>,
     /// Start and end of a timed event, also one lasting a day or more; `None` for all-day events.
@@ -113,6 +115,7 @@ pub fn agenda_view(
                             saving: event.marked_saving(),
                             awaiting: event.about.awaiting(),
                             declined: event.about.declined(),
+                            maybe: event.about.maybe(),
                             meet: event.about.meet.clone().filter(|_| !event.busy_only),
                             time: event_time(event),
                         }

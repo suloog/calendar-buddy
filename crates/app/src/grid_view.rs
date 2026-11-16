@@ -40,7 +40,7 @@ pub fn text_on(c: Rgb) -> Color32 {
 }
 
 /// The view's background, which the panels are filled with.
-fn background(painter: &egui::Painter) -> Rgb {
+pub fn background(painter: &egui::Painter) -> Rgb {
     let fill = painter.ctx().global_style().visuals.panel_fill;
     Rgb(fill.r(), fill.g(), fill.b())
 }
@@ -86,12 +86,11 @@ pub fn grid_line(visuals: &egui::Visuals) -> Stroke {
     Stroke::new(line.width, line.color.gamma_multiply(0.6))
 }
 
-/// How much of the view's background veils a declined event, or one that is over.
+/// How much of the view's background veils an event that is over.
 const VEIL: f32 = 0.5;
 
-/// Fades a declined event (`MOD-06-F14`), or one that is over (`MOD-04-U07`), drawn in `rect`
-/// under a veil of the view's background;
-/// drawn under its text, which stays readable (`MOD-04-NFR-01`).
+/// Fades an event that is over (`MOD-04-U07`), drawn in `rect` under a veil of the view's
+/// background; drawn under its text, which stays readable (`MOD-04-NFR-01`).
 pub fn fade(painter: &egui::Painter, rect: Rect) {
     painter.rect_filled(
         rect,
@@ -101,8 +100,8 @@ pub fn fade(painter: &egui::Painter, rect: Rect) {
 }
 
 /// An event of colour `c` in `rect`: a tint of its colour with a strip of the colour itself along
-/// its left edge, faded when it is declined or over; gives the colour its text is on, to pick the
-/// text's colour from (`MOD-04-U04`).
+/// its left edge, faded when it is over; gives the colour its text is on, to pick the text's
+/// colour from (`MOD-04-U04`).
 pub fn filled(painter: &egui::Painter, rect: Rect, c: Rgb, faded: bool) -> Rgb {
     let under = tint(painter, c);
     painter.rect_filled(rect, CornerRadius::same(EVENT_RADIUS), color(under));
@@ -150,12 +149,14 @@ pub fn strip(painter: &egui::Painter, rect: Rect, c: Rgb) {
 
 /// How far apart the stripes of a hatched event are.
 const HATCH_SPACING: f32 = 8.0;
+/// How faint a shade of its text's colour the stripes of a hatched event are.
+pub const STRIPES: f32 = 0.35;
 
-/// Diagonal stripes over an out-of-office event (`MOD-05-U01`), in a faint shade of its text's
-/// colour `ink`.
+/// Diagonal stripes over an out-of-office event (`MOD-05-U01`) or one the user answered Maybe
+/// (`MOD-06-U07`), in a faint shade of its text's colour `ink`.
 pub fn hatch(painter: &egui::Painter, rect: Rect, ink: Color32) {
     let painter = painter.with_clip_rect(rect.intersect(painter.clip_rect()));
-    let stroke = Stroke::new(1.5, ink.gamma_multiply(0.35));
+    let stroke = Stroke::new(1.5, ink.gamma_multiply(STRIPES));
     let mut x = rect.left() - rect.height();
     while x < rect.right() {
         painter.line_segment(
@@ -206,6 +207,39 @@ pub fn awaiting(painter: &egui::Painter, rect: Rect, c: Rgb) -> Rgb {
     ];
     let outline = Stroke::new(1.0, color(c));
     painter.extend(egui::Shape::dashed_line(&corners, outline, DASH, DASH));
+    under
+}
+
+/// An event the user declined (`MOD-06-F14`): hollow, the view's background inside a solid
+/// outline of its colour `c`, as Google Calendar draws it; gives the colour of the fill, to pick
+/// its text's colour from (`MOD-04-U04`).
+pub fn declined(painter: &egui::Painter, rect: Rect, c: Rgb) -> Rgb {
+    let under = background(painter);
+    let outline = Stroke::new(1.0, color(c));
+    let corners = CornerRadius::same(EVENT_RADIUS);
+    painter.rect(rect, corners, color(under), outline, StrokeKind::Inside);
+    under
+}
+
+/// An event of colour `c` in `rect`, drawn by the user's answer (`MOD-06-U08`): an invitation
+/// `awaiting` it in a dashed outline, a `declined` event in a solid one, any other filled; faded
+/// when it is `past` (`MOD-04-U07`). Gives the colour its text is on (`MOD-04-U04`).
+pub fn marked(
+    painter: &egui::Painter,
+    rect: Rect,
+    c: Rgb,
+    awaiting: bool,
+    declined: bool,
+    past: bool,
+) -> Rgb {
+    let under = match (awaiting, declined) {
+        (true, _) => self::awaiting(painter, rect, c),
+        (_, true) => self::declined(painter, rect, c),
+        _ => return filled(painter, rect, c, past),
+    };
+    if past {
+        fade(painter, rect);
+    }
     under
 }
 
@@ -596,22 +630,21 @@ pub fn show(
             }
             (visuals.text_color(), background(&painter))
         } else {
-            let under = if bar.awaiting {
-                let under = awaiting(&painter, rect, bar.color);
-                if bar.past {
-                    fade(&painter, rect);
-                }
-                under
-            } else {
-                filled(&painter, rect, bar.color, bar.declined || bar.past)
-            };
+            let under = marked(
+                &painter,
+                rect,
+                bar.color,
+                bar.awaiting,
+                bar.declined,
+                bar.past,
+            );
             (text_on(under), under)
         };
         let painter = painter.with_clip_rect(rect);
         let at = rect.left_center() + Vec2::new(STRIP + 5.0, 0.0);
         let label = event_label(bar.title.as_deref(), bar.read_only, bar.saving);
         let font = crate::appearance::strong(12.0);
-        if bar.hatched {
+        if bar.hatched || bar.maybe {
             hatch(&painter, rect, ink);
             clear_under(
                 &painter,
@@ -873,15 +906,14 @@ pub fn show(
                 }
                 _ => {}
             }
-            let under = if block.awaiting {
-                let under = awaiting(&painter, rect, block.color);
-                if block.past {
-                    fade(&painter, rect);
-                }
-                under
-            } else {
-                filled(&painter, rect, block.color, block.declined || block.past)
-            };
+            let under = marked(
+                &painter,
+                rect,
+                block.color,
+                block.awaiting,
+                block.declined,
+                block.past,
+            );
             let ink = text_on(under);
             let clipped = painter.with_clip_rect(rect.shrink(1.0));
             let name = event_label(block.title.as_deref(), block.read_only, block.saving);
@@ -910,13 +942,14 @@ pub fn show(
             } else {
                 rect.top() + 3.0
             };
-            if block.hatched {
+            let hatched = block.hatched || block.maybe;
+            if hatched {
                 hatch(&painter, rect, ink);
             }
             for (text, font) in lines {
                 let at = Pos2::new(left, y);
                 y += font.size + 3.0;
-                if block.hatched {
+                if hatched {
                     clear_under(&clipped, at, Align2::LEFT_TOP, &text, font.clone(), under);
                 }
                 event_text(
@@ -1529,6 +1562,8 @@ mod tests {
             answered(at("Invited dark", 13), VERY_DARK, Response::Awaiting),
             answered(at("Declined light", 14), VERY_LIGHT, Response::Declined),
             answered(at("Declined dark", 15), VERY_DARK, Response::Declined),
+            answered(at("Maybe light", 14), VERY_LIGHT, Response::Maybe),
+            answered(at("Maybe dark", 15), VERY_DARK, Response::Maybe),
         ];
         assert!(events[0].about.awaiting() && events[2].about.declined());
 
@@ -1538,6 +1573,57 @@ mod tests {
                 let ratio = contrast_of(&shapes, &event.title);
                 assert!(ratio >= AA, "{scheme:?}, {}: {ratio}", event.title);
             }
+        }
+    }
+
+    /// The view's background in `scheme`.
+    fn background_of(scheme: Scheme) -> Rgb {
+        let fill = crate::appearance::visuals(scheme).panel_fill;
+        Rgb(fill.r(), fill.g(), fill.b())
+    }
+
+    /// `TC-06-17`: in the week view the user's answer marks an event, timed or all day — maybe
+    /// striped over its tint, declined hollow in a solid outline of its colour, an invitation
+    /// hollow in its dashed one, an accepted event tinted — and an event that is over is faded
+    /// over its mark.
+    #[test]
+    fn tc_06_17_maybe_is_striped_and_a_declined_event_hollow_in_the_week_view() {
+        let at = |title: &str, day| timed(title, d(2026, 11, day), (9, 0), (10, 0));
+        let c = VERY_DARK;
+        let events = [
+            answered(at("Accepted", 12), c, Response::Accepted),
+            answered(at("Invited", 12), c, Response::Awaiting),
+            answered(at("Perhaps", 13), c, Response::Maybe),
+            answered(at("Declined", 13), c, Response::Declined),
+            answered(all_day("Offsite", d(2026, 11, 14), 1), c, Response::Maybe),
+            answered(all_day("Party", d(2026, 11, 14), 1), c, Response::Declined),
+            answered(at("Was maybe", 10), c, Response::Maybe),
+        ];
+
+        for scheme in [Scheme::Light, Scheme::Dark] {
+            let shapes = drawn(&events, FULL_HD, 1.0, scheme);
+            // Striped, in a solid outline, hollow.
+            for (title, mark) in [
+                ("Accepted", (false, false, false)),
+                ("Invited", (false, false, true)),
+                ("Perhaps", (true, false, false)),
+                ("Declined", (false, true, true)),
+                ("Offsite", (true, false, false)),
+                ("Party", (false, true, true)),
+            ] {
+                let drawn = (
+                    screen::striped(&shapes, title),
+                    screen::outlined(&shapes, title, c),
+                    screen::under(&shapes, title) == background_of(scheme),
+                );
+                assert_eq!(drawn, mark, "{scheme:?}, {title}");
+            }
+            assert!(screen::striped(&shapes, "Was maybe"));
+            assert_ne!(
+                screen::under(&shapes, "Was maybe"),
+                screen::under(&shapes, "Perhaps"),
+                "{scheme:?}: not faded"
+            );
         }
     }
 
@@ -1565,6 +1651,7 @@ mod tests {
                 VERY_DARK,
                 Response::Declined,
             ),
+            answered(at("Past maybe", 9, (14, 0)), VERY_LIGHT, Response::Maybe),
             colored(all_day("Yesterday light", d(2026, 11, 10), 1), VERY_LIGHT),
             colored(all_day("Monday dark", d(2026, 11, 9), 1), VERY_DARK),
         ];

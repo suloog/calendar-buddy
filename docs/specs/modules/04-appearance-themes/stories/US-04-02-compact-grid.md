@@ -30,7 +30,7 @@ The density and readability of the day, 3-day and week grids: a working day fits
 - [ ] Event blocks in the day, 3-day and week views show only the title and the time.
 - [ ] Text inside events of a very light and a very dark calendar colour is readable in both themes, with a contrast of at least 4.5:1.
 - [ ] All interface text has a contrast of at least 4.5:1 against its background, in both themes.
-- [ ] Events that are over are faded in the day, 3-day, week and month views, as declined events are but not struck through, with their text still at 4.5:1; an event under way is not faded, nor an all-day event on its last day (`DEC-219`).
+- [ ] Events that are over are faded in the day, 3-day, week and month views, under a veil of the view's background, with their text still at 4.5:1; an event under way is not faded, nor an all-day event on its last day (`DEC-219`).
 
 ## Edge cases
 
@@ -46,4 +46,4 @@ The density and readability of the day, 3-day and week grids: a working day fits
 
 - Event text colour picked from the relative luminance of the background (`MOD-04` *Technical notes*).
 - Decisions: `DEC-57`, `DEC-58`, `DEC-219`; WCAG 2.1 AA.
-- An event that is over takes the veil of a declined one (`MOD-06-F14`); the agenda lists no such events.
+- An event that is over takes the veil declined events had until `DEC-225`, over whatever marks the user's answer (`MOD-06-U08`); the agenda lists no such events.

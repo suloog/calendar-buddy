@@ -253,7 +253,10 @@ fn cache(today: NaiveDate) -> Cache {
             timed("focus2", "Focus time", day(2), (13, 0), (16, 0)),
             Kind::FocusTime,
         ),
-        timed("lunch", "Lunch with Piotr", day(3), (12, 30), (13, 30)),
+        with_guests(
+            timed("lunch", "Lunch with Piotr", day(3), (12, 30), (13, 30)),
+            Response::Maybe,
+        ),
         with_guests(
             timed("retro", "Retrospective", day(4), (15, 0), (16, 0)),
             Response::Declined,

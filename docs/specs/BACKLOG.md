@@ -36,12 +36,12 @@ the other way round (requirement → stories) lives in the module's `COVERAGE.md
 | `MOD-03` Views and navigation | 30 / 9 | 11 | 11 | sliced |
 | `MOD-04` Appearance and themes | 4 / 7 | 3 | 3 | sliced |
 | `MOD-05` Creating and editing events | 35 / 5 | 11 | 11 | sliced |
-| `MOD-06` Guests, invitations, RSVP and Google Meet | 27 / 6 | 9 | 9 | sliced |
+| `MOD-06` Guests, invitations, RSVP and Google Meet | 27 / 8 | 10 | 9 | sliced |
 | `MOD-07` Reminders and notifications | 24 / 3 | 8 | 8 | sliced |
 | `MOD-09` Local calendars | 21 / 6 | 5 | 5 | sliced |
 | `MOD-10` Events from a description | 27 / 8 | 5 | 0 | sliced |
 | `MOD-11` macOS | 12 / 3 | 6 | 2 | sliced |
-| **Total** | **215 / 53** | **69** | **60** | 10 / 10 modules sliced |
+| **Total** | **215 / 55** | **70** | **60** | 10 / 10 modules sliced |
 
 A module counts as **sliced** once part 1 of its `COVERAGE.md` has no empty rows. `MOD-08` (deferred scope) holds no requirements and is not listed.
 
@@ -131,6 +131,7 @@ A module counts as **sliced** once part 1 of its `COVERAGE.md` has no empty rows
 | `US-06-07` | As a User, I can add Google Meet to a meeting and join it with one click, so that video calls start on time | F16, F17, F18 | must | done | `US-06-01` | — |
 | `US-06-08` | As a User, I can see when my guests are busy while picking a time, so that I avoid conflicts | F19, F20, U02 | must | done | `US-06-01` | — |
 | `US-06-09` | As a User, I can lay my colleagues' calendars over mine from the side panel, so that I find a time that suits everyone | F23, F24, F25, F26, F27, U05, U06 | must | done | `US-06-01`, `US-03-01`, `US-03-02` | — |
+| `US-06-10` | As a User, I see how I answered each invitation at a glance — maybe striped, declined hollow and struck through — alike in every view, as in Google Calendar, so that I know what I am going to without opening it | F14, U07, U08 | must | review | `US-06-04`, `US-06-05`, `US-06-06` | — |
 
 ## [MOD-07] Reminders and notifications
 

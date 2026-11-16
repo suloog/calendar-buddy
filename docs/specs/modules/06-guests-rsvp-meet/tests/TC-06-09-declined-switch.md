@@ -31,7 +31,7 @@ depends_on: [] # test case IDs that must pass first
 
 | # | Action | Expected result | Evidence |
 | - | ------ | --------------- | -------- |
-| 1 | Open the week view. | "Lunch" is shown struck through and faded. | app state |
+| 1 | Open the week view. | "Lunch" is shown struck through and hollow (`DEC-225`). | app state |
 | 2 | Turn the "declined events" switch off, then on. | "Lunch" disappears, then is shown again. | app state |
 
 ## Pass criterion

@@ -148,9 +148,8 @@ pub fn contrast_of(shapes: &[ClippedShape], part: &str) -> f32 {
     contrast_where(shapes, |text| text.contains(part))
 }
 
-/// `contrast_of` the first text drawn that `matches`.
-pub fn contrast_where(shapes: &[ClippedShape], matches: impl Fn(&str) -> bool) -> f32 {
-    let shown = in_order(shapes);
+/// Where among `shown` the first text drawn that `matches` is, and the point of it read.
+fn found(shown: &[(Rect, Shape)], matches: impl Fn(&str) -> bool) -> (usize, &TextShape, Pos2) {
     let index = shown
         .iter()
         .position(|(_, shape)| matches!(shape, Shape::Text(t) if matches(t.galley.text())))
@@ -158,7 +157,51 @@ pub fn contrast_where(shapes: &[ClippedShape], matches: impl Fn(&str) -> bool) -
     let Shape::Text(text) = &shown[index].1 else {
         unreachable!("found as a text")
     };
-    let at = text.visual_bounding_rect().left_center();
+    (index, text, text.visual_bounding_rect().left_center())
+}
+
+/// The colour laid under the first text drawn that has `part` in it: what its event is filled
+/// with there.
+pub fn under(shapes: &[ClippedShape], part: &str) -> Rgb {
+    let shown = in_order(shapes);
+    let (index, _, at) = found(&shown, |text| text.contains(part));
+    laid(&shown[..index], at, Rgb(0, 0, 0))
+}
+
+/// Whether the event of the first text drawn that has `part` in it is striped: lines in the
+/// shade of the text's colour the stripes are drawn in, around the text (`MOD-05-U01`,
+/// `MOD-06-U07`).
+pub fn striped(shapes: &[ClippedShape], part: &str) -> bool {
+    let shown = in_order(shapes);
+    let (_, text, at) = found(&shown, |text| text.contains(part));
+    let Rgb(r, g, b) = ink(text);
+    let stripe = Color32::from_rgb(r, g, b).gamma_multiply(crate::grid_view::STRIPES);
+    shown.iter().any(|(clip, shape)| {
+        matches!(shape, Shape::LineSegment { stroke, .. } if stroke.color == stripe)
+            && clip.contains(at)
+    })
+}
+
+/// Whether the event of the first text drawn that has `part` in it is in a solid outline of its
+/// colour `c` (`MOD-06-F14`).
+pub fn outlined(shapes: &[ClippedShape], part: &str, c: Rgb) -> bool {
+    let shown = in_order(shapes);
+    let (_, _, at) = found(&shown, |text| text.contains(part));
+    shown.iter().any(|(clip, shape)| match shape {
+        Shape::Rect(rect) => {
+            clip.contains(at)
+                && rect.rect.contains(at)
+                && rect.stroke.width >= 1.0
+                && rect.stroke.color == Color32::from_rgb(c.0, c.1, c.2)
+        }
+        _ => false,
+    })
+}
+
+/// `contrast_of` the first text drawn that `matches`.
+pub fn contrast_where(shapes: &[ClippedShape], matches: impl Fn(&str) -> bool) -> f32 {
+    let shown = in_order(shapes);
+    let (index, text, at) = found(&shown, matches);
     let background = laid(&shown[..index], at, Rgb(0, 0, 0));
     let glyphs = laid(&shown[index + 1..], at, ink(text));
     let covered = laid(&shown[index + 1..], at, background);

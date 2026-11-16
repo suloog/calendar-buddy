@@ -6141,7 +6141,7 @@ mod tests {
                 .collect::<Vec<_>>()
         };
 
-        // 1. In the week view, "Lunch" is shown struck through and faded.
+        // 1. In the week view, "Lunch" is shown struck through.
         let mut settings = Settings::default();
         assert_eq!(week(&settings), [("Lunch".to_string(), true)]);
 

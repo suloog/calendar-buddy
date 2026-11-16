@@ -75,7 +75,7 @@ Every requirement in this module is priority **must** unless marked otherwise.
 - [MOD-06-F11] The user can respond to an invitation with Accept, Decline or Maybe; the response is sent to Google.
 - [MOD-06-F12] When the user saves a change to an event with guests — also after dragging — or deletes one, the app asks once whether to send the guests an update; a change of the reminders alone, which Google tells no one of, asks nothing, unless it also moves the event to another calendar or applies to this and the following events (`DEC-221`). — *source: `DEC-40`*
 - [MOD-06-F13] Responding to an occurrence of a recurring invitation asks whether the answer applies to this event or to all events. — *source: `DEC-61`*
-- [MOD-06-F14] Events the user declined stay in the views, struck through and faded. — *source: `DEC-61`*
+- [MOD-06-F14] Events the user declined stay in the views, struck through and hollow: the view's background inside a solid outline of their colour. — *source: `DEC-61`, `DEC-225`*
 - [MOD-06-F22] One easy switch in the views shows or hides declined events; they are shown by default. — *source: `DEC-62`*
 - [MOD-06-F15] When the user is a guest, they can respond but cannot change the event's time, details or guests unless the organizer allowed guests to.
 - [MOD-06-F21] Invitations that arrive in a calendar disabled in the settings are neither shown nor counted. — *source: `DEC-41`*
@@ -105,6 +105,8 @@ Every requirement in this module is priority **must** unless marked otherwise.
 - [MOD-06-U02] The availability preview is one horizontal strip per guest, with the chosen time highlighted across all strips. — *source: `DEC-63`*
 - [MOD-06-U03] An invitation's details open with Accept, Maybe and Decline at the top. — *source: `DEC-63`*
 - [MOD-06-U04] An invitation awaiting a response has a dashed outline and a light fill in the views. — *source: `DEC-61`, `DEC-63`*
+- [MOD-06-U07] An event the user answered Maybe is drawn as an accepted one with diagonal stripes over it, the stripes of an out-of-office event (`MOD-05-U01`), its text read on its fill. — *source: `DEC-225`*
+- [MOD-06-U08] The day, 3-day, week and month views and the agenda mark the user's answer alike: in the month view's timed events and in the agenda, drawn as a dot and text, the dashed outline of an invitation awaiting an answer, the solid outline of a declined event and the stripes of a maybe are drawn on the event's row. — *source: `DEC-225`*
 - [MOD-06-U05] With people chosen in "Meet with…", the day view shows the user and each person as columns side by side, headed by name; the 3-day and week views lay a person's events out beside the user's like overlapping events. A person's all-day events are in the all-day strip (in the day view, in their column). — *source: `DEC-173`, `DEC-174`*
 - [MOD-06-U06] Each chosen person has a colour of their own, shown next to their name in the list and on their events and busy blocks. — *source: `DEC-173`*
 
@@ -140,7 +142,7 @@ Every requirement in this module is priority **must** unless marked otherwise.
 - Suggestions: People API `searchContacts` and `otherContacts.search` (with the warm-up request the API requires), and `people.searchDirectoryPeople` on Workspace accounts only; recently invited addresses come from the guests of cached events.
 - Availability: `freebusy.query` for the chosen day, with the guests' addresses as items.
 - "Meet with…": `events.list` on the person's address as the calendar ID for the shown range (single events expanded), through the account the suggestion came from, or the default calendar's account for a typed address; events without a title (free/busy-only access) are "Busy". When Google refuses the calendar, `freeBusy.query` for the range; when that answers `notFound` too, the person is marked as not visible. The people's events are held in memory, not in the cache, and are fetched again when the people or the range change and with every synchronization round.
-- "Invitation awaiting response" = the user's attendee entry has `responseStatus: needsAction`.
+- "Invitation awaiting response" = the user's attendee entry has `responseStatus: needsAction`; an event is marked maybe for `tentative` and declined for `declined` (`MOD-06-F14`, `U07`).
 
 ## Out of scope / what not to worry about
 
@@ -157,6 +159,7 @@ Every requirement in this module is priority **must** unless marked otherwise.
 - [ ] Guests' responses are shown in the event's details and change when a guest answers.
 - [ ] An invitation from someone else is marked in the week view and counted in the side panel; accepting it from the list updates it in Google.
 - [ ] Declining one occurrence of a recurring invitation leaves the other occurrences unanswered; the declined one is struck through, and the switch hides and shows it again.
+- [ ] An invitation answered Maybe is striped, and a declined one hollow and struck through, alike in the week and month views and in the agenda.
 - [ ] Moving an event with guests asks whether to notify them; answering "no" sends no e-mail.
 - [ ] In the editor, a colleague's meeting at the chosen time shows as a conflict in the availability preview.
 - [ ] The Join button opens the meeting in the browser from the event and from the agenda.

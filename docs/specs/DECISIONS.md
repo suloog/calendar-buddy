@@ -2713,3 +2713,15 @@
 - **Scope effect:** within scope — how macOS provides `MOD-11`'s Keychain and bundle
 - **Resolves:** —
 - **Status:** accepted
+
+## [DEC-225] The user's answer is marked alike in every view, as in Google Calendar: maybe striped, declined hollow and struck through
+
+- **Date:** 2026-11-16
+- **Decided by:** client (product owner — Maciej)
+- **Source:** conversation 2026-11-16: the product owner asked to unify how events are marked by the user's answer — "maybe" with a pattern on the event as in Google Calendar, "declined" struck through and hollow — and chose each look from the options delivery (Claude) offered
+- **Affects:** `DEC-61`, `DEC-219`, `MOD-06-F14`, new `MOD-06-U07`, new `MOD-06-U08`, the technical notes and acceptance criteria of `MOD-06`, `MOD-04-U07`, `US-04-02`, `US-06-06`, new `US-06-10`, `TC-06-09`, new `TC-06-17`
+- **Decision:** The day, 3-day, week and month views and the agenda mark an event by the user's own answer. Accepted, or with no answer to give, it keeps the tint of its colour with the strip along its left edge. An invitation awaiting an answer keeps the view's background inside a dashed outline of its colour (`MOD-06-U04`). Answered maybe, it is drawn as an accepted one with diagonal stripes over it — the stripes of an out-of-office event (`MOD-05-U01`), cleared from under its text. Declined, it is hollow: the view's background inside a solid outline of its colour, its title and time struck through; it is no longer faded. In the month view's timed events and in the agenda, drawn as a dot and text without a fill, the same marks go on the event's row: the dashed outline, the solid outline and the stripes. An event that is over is still faded (`MOD-04-U07`), whatever its mark. This replaces "faded" for declined events in `DEC-61`; the veil `DEC-219` took from declined events stays for events that are over.
+- **Why:** The product owner wants one reading of the answers across the views, and Google Calendar's is the one they know (`DEC-62`). The stripes the app already draws for out of office are reused rather than a second pattern; a hollow declined event, unlike a faded one, keeps its text at full contrast (`MOD-04-NFR-01`) and tells itself from an invitation by its solid outline and the strikethrough.
+- **Scope effect:** within scope — how `MOD-06`'s answers are shown
+- **Resolves:** —
+- **Status:** accepted

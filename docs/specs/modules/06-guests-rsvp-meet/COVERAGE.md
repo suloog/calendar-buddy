@@ -37,7 +37,7 @@
 | `MOD-06-F11` | `US-06-05` |
 | `MOD-06-F12` | `US-06-03` |
 | `MOD-06-F13` | `US-06-05` |
-| `MOD-06-F14` | `US-06-06` |
+| `MOD-06-F14` | `US-06-06`, `US-06-10` |
 | `MOD-06-F22` | `US-06-06` |
 | `MOD-06-F15` | `US-06-05` |
 | `MOD-06-F21` | `US-06-04` |
@@ -62,6 +62,8 @@
 | `MOD-06-U04` | `US-06-04` |
 | `MOD-06-U05` | `US-06-09` |
 | `MOD-06-U06` | `US-06-09` |
+| `MOD-06-U07` | `US-06-10` |
+| `MOD-06-U08` | `US-06-10` |
 
 <!-- og:part tests -->
 
@@ -92,7 +94,7 @@
 | `US-06-05#2` | An answer given in the app appears in Google Calendar in the browser. | `TC-06-06` | auto | — |
 | `US-06-05#3` | Answering an occurrence of a recurring invitation asks whether the… | `TC-06-07` | auto | — |
 | `US-06-05#4` | As a guest without edit rights, the user can answer but cannot chan… | `TC-06-08` | auto | — |
-| `US-06-06#1` | A declined event stays in the views, struck through and faded. | `TC-06-09` | auto | — |
+| `US-06-06#1` | A declined event stays in the views, struck through. | `TC-06-09` | auto | — |
 | `US-06-06#2` | One switch in the views hides and shows declined events; they are s… | `TC-06-09` | auto | — |
 | `US-06-07#1` | The editor has an "Add Google Meet" switch; it turns on when the fi… | `TC-06-10` | auto | — |
 | `US-06-07#2` | A saved event with the switch on has a Google Meet link, also in Go… | `TC-06-10` | auto | — |
@@ -110,6 +112,11 @@
 | `US-06-09#6` | Moving to another day or week shows the chosen people's events for it. | `TC-06-14` | auto | — |
 | `US-06-09#7` | Removing a person takes their events out of the views; after the ap… | `TC-06-16` | auto | — |
 | `US-06-09#8` | Without network the field is unavailable and says why, and the peop… | `TC-06-16` | auto | — |
+| `US-06-10#1` | An event the user answered Maybe is drawn as an accepted one with d… | `TC-06-17` | auto | — |
+| `US-06-10#2` | An event the user declined is hollow — the view's background inside… | `TC-06-17` | auto | — |
+| `US-06-10#3` | An invitation awaiting an answer keeps its dashed outline; an accep… | `TC-06-17` | auto | — |
+| `US-06-10#4` | In the month view a timed event's row, and in the agenda an event's… | `TC-06-17` | auto | — |
+| `US-06-10#5` | An event that is over is faded over its mark, its text still at 4.… | `TC-06-17` | auto | — |
 
 ### Module constraints and edge cases
 

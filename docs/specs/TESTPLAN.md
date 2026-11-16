@@ -48,12 +48,12 @@ that module. Numbers are never reused or renumbered.
 | `MOD-03` Views and navigation | 51 | 33 | 14 / 2 | written |
 | `MOD-04` Appearance and themes | 11 | 8 | 5 / 1 | written |
 | `MOD-05` Creating and editing events | 44 | 26 | 12 / 3 | written |
-| `MOD-06` Guests, invitations, RSVP and Google Meet | 37 | 28 | 14 / 2 | written |
+| `MOD-06` Guests, invitations, RSVP and Google Meet | 42 | 33 | 15 / 2 | written |
 | `MOD-07` Reminders and notifications | 34 | 27 | 8 / 4 | written |
 | `MOD-09` Local calendars | 34 | 34 | 16 / 1 | written |
 | `MOD-10` Events from a description | 39 | 39 | 33 / 2 | written |
 | `MOD-11` macOS | 25 | 22 | 3 / 7 | written |
-| **Total** | **325** | **239** | **115 / 26** | 10 / 10 modules written |
+| **Total** | **330** | **244** | **116 / 26** | 10 / 10 modules written |
 
 A module counts as **written** when part 2 of its `COVERAGE.md` has no row without either a test or a note. Depth so far: smoke (`DEC-65`) — criteria without a test carry the note "smoke depth — not tested yet".
 
@@ -174,6 +174,7 @@ Desktop app, no `.claude/og-test-targets.json` and no `/og:run-tests` (`DEC-65`)
 | `TC-06-14` | "Meet with…" lays colleagues' calendars over the week view, with details, busy blocks and a calendar that cannot be seen | `US-06-09#1`, `US-06-09#2`, `US-06-09#3`, `US-06-09#6` | desktop | happy-path | auto | ready |
 | `TC-06-15` | With people chosen, the day view shows columns side by side and Create event invites them | `US-06-09#4`, `US-06-09#5` | desktop | happy-path | auto | ready |
 | `TC-06-16` | Chosen people go away when removed, without network and after a restart | `US-06-09#7`, `US-06-09#8` | desktop | edge | auto | ready |
+| `TC-06-17` | Maybe is striped and a declined event hollow and struck through, alike in the week, month and agenda views | `US-06-10#1`, `US-06-10#2`, `US-06-10#3`, `US-06-10#4`, `US-06-10#5` | desktop | happy-path | auto | ready |
 
 ## [MOD-07] Reminders and notifications
 

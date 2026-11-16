@@ -4,7 +4,7 @@
 //! (`MOD-06-F21`). Answered from their details and from that list (`US-06-05`, `MOD-06-F11`,
 //! `MOD-06-U03`), an occurrence of a series asking first whether the answer applies to this event
 //! or to all events (`MOD-06-F13`); a guest answers also an event only its organizer may change
-//! (`MOD-06-F15`). An event the user declined stays in the views, struck through and faded, and
+//! (`MOD-06-F15`). An event the user declined stays in the views, hollow and struck through, and
 //! one switch hides and shows declined events (`US-06-06`, `MOD-06-F14`, `MOD-06-F22`).
 
 use std::collections::HashSet;
@@ -265,7 +265,7 @@ mod tests {
     }
 
     #[test]
-    fn tc_06_09_a_declined_lunch_is_struck_through_and_faded_in_the_week_view() {
+    fn tc_06_09_a_declined_lunch_is_struck_through_in_the_week_view() {
         let events = tc_06_09_week();
         let days = Week::containing(d(2026, 11, 12), Weekday::Mon)
             .days()
@@ -313,6 +313,44 @@ mod tests {
         assert_eq!((in_month.len(), in_agenda.len()), (5, 5));
         for (title, struck) in in_month.into_iter().chain(in_agenda) {
             assert_eq!(struck, declined(title), "{title}");
+        }
+    }
+
+    /// `TC-06-17`: "Lunch" answered Maybe, timed and all day, is marked so in the week and month
+    /// views and the agenda; the others are not.
+    #[test]
+    fn tc_06_17_maybe_is_marked_in_the_week_and_month_views_and_the_agenda() {
+        let mut events = tc_06_05_week();
+        events[3] = invited(
+            timed("Lunch", d(2026, 11, 13), (12, 0), (13, 0)),
+            Response::Maybe,
+        );
+        events.push(invited(
+            all_day("Offsite", d(2026, 11, 13), 1),
+            Response::Maybe,
+        ));
+        let days = Week::containing(d(2026, 11, 12), Weekday::Mon)
+            .days()
+            .to_vec();
+        let maybe = |title: &str| title == "Lunch" || title == "Offsite";
+
+        let week = grid_view(&events, &days, Warsaw, clock());
+        let month = month_view(&events, d(2026, 11, 12), Warsaw, clock(), Weekday::Mon);
+        let agenda = agenda_view(&events, Warsaw, clock(), 7);
+
+        let in_week = (week.blocks.iter())
+            .map(|block| (block.title.as_deref().unwrap(), block.maybe))
+            .chain((week.bars.iter()).map(|bar| (bar.title.as_deref().unwrap(), bar.maybe)));
+        let in_month = (month.weeks.iter().flatten())
+            .flat_map(|day| &day.items)
+            .map(|item| (item.title.as_deref().unwrap(), item.maybe));
+        let in_agenda = (agenda.days.iter())
+            .flat_map(|day| &day.items)
+            .map(|item| (item.title.as_deref().unwrap(), item.maybe));
+        let marked: Vec<(&str, bool)> = in_week.chain(in_month).chain(in_agenda).collect();
+        assert_eq!(marked.len(), 15);
+        for (title, striped) in marked {
+            assert_eq!(striped, maybe(title), "{title}");
         }
     }
 

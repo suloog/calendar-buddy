@@ -204,10 +204,16 @@ impl About {
         self.own_response() == Some(Response::Awaiting)
     }
 
-    /// The guest whose calendar the event is on declined it: it stays in the views, struck
-    /// through and faded (`MOD-06-F14`), unless the switch hides declined events (`MOD-06-F22`).
+    /// The guest whose calendar the event is on declined it: it stays in the views, hollow and
+    /// struck through (`MOD-06-F14`), unless the switch hides declined events (`MOD-06-F22`).
     pub fn declined(&self) -> bool {
         self.own_response() == Some(Response::Declined)
+    }
+
+    /// The guest whose calendar the event is on answered Maybe (`tentative`): it is striped in
+    /// the views (`MOD-06-U07`).
+    pub fn maybe(&self) -> bool {
+        self.own_response() == Some(Response::Maybe)
     }
 
     fn own_response(&self) -> Option<Response> {

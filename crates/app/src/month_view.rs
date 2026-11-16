@@ -12,7 +12,8 @@ use eframe::egui::{
 use calendar_core::model::Rgb;
 
 use crate::grid_view::{
-    STRIP, awaiting, color, event_label, event_text, fade, filled, grid_line, openable, text_on,
+    STRIP, awaiting, background, clear_under, color, declined, event_label, event_text, fade,
+    grid_line, hatch, marked, openable, text_on,
 };
 
 const HEADER_HEIGHT: f32 = 24.0;
@@ -48,53 +49,87 @@ fn paint_item(
 ) {
     let clipped = painter.with_clip_rect(rect);
     let text = label(item, view, regional);
-    // An invitation awaiting an answer, a chip or not (`MOD-06-U04`).
-    let ink = if item.awaiting {
-        text_on(awaiting(painter, rect, item.color))
-    } else {
-        ink
-    };
     if item.start.is_none() {
-        let on = if item.awaiting {
-            if item.past {
-                fade(painter, rect);
-            }
-            ink
-        } else {
-            text_on(filled(
-                painter,
-                rect,
-                item.color,
-                item.declined || item.past,
-            ))
-        };
+        // A chip, marked by the user's answer as a bar of the week view (`MOD-06-U08`).
+        let under = marked(
+            painter,
+            rect,
+            item.color,
+            item.awaiting,
+            item.declined,
+            item.past,
+        );
+        let (at, font) = (
+            rect.left_center() + Vec2::new(STRIP + 5.0, 0.0),
+            crate::appearance::strong(12.0),
+        );
+        if item.maybe {
+            hatch(painter, rect, text_on(under));
+            clear_under(
+                &clipped,
+                at,
+                Align2::LEFT_CENTER,
+                &text,
+                font.clone(),
+                under,
+            );
+        }
         event_text(
             &clipped,
-            rect.left_center() + Vec2::new(STRIP + 5.0, 0.0),
+            at,
             Align2::LEFT_CENTER,
             text,
-            crate::appearance::strong(12.0),
-            on,
+            font,
+            text_on(under),
             item.declined,
             rect.width() - STRIP - 8.0,
         );
     } else {
+        // A row, with the outline of an invitation awaiting an answer or of a declined event, or
+        // the stripes of a maybe, as the week view's events (`MOD-06-U08`).
+        let (ink, under) = match (item.awaiting, item.declined) {
+            (true, _) => {
+                let under = awaiting(painter, rect, item.color);
+                (text_on(under), under)
+            }
+            (_, true) => {
+                let under = declined(painter, rect, item.color);
+                (text_on(under), under)
+            }
+            _ => (ink, background(painter)),
+        };
+        if item.maybe {
+            hatch(painter, rect, ink);
+        }
         painter.circle_filled(
             rect.left_center() + Vec2::new(6.0, 0.0),
             3.5,
             color(item.color),
         );
-        // A declined event, struck through and faded (`MOD-06-F14`), or one that is over, faded
-        // (`MOD-04-U07`).
-        if item.declined || item.past {
+        // An event that is over, faded (`MOD-04-U07`).
+        if item.past {
             fade(painter, rect);
+        }
+        let (at, font) = (
+            rect.left_center() + Vec2::new(14.0, 0.0),
+            FontId::proportional(12.0),
+        );
+        if item.maybe {
+            clear_under(
+                &clipped,
+                at,
+                Align2::LEFT_CENTER,
+                &text,
+                font.clone(),
+                under,
+            );
         }
         event_text(
             &clipped,
-            rect.left_center() + Vec2::new(14.0, 0.0),
+            at,
             Align2::LEFT_CENTER,
             text,
-            FontId::proportional(12.0),
+            font,
             ink,
             item.declined,
             rect.width() - 16.0,
@@ -330,6 +365,18 @@ mod tests {
                 VERY_DARK,
                 Response::Declined,
             ),
+            answered(at("Maybe light", 19), VERY_LIGHT, Response::Maybe),
+            answered(at("Maybe dark", 20), VERY_DARK, Response::Maybe),
+            answered(
+                all_day("Maybe all day light", d(2026, 11, 24), 1),
+                VERY_LIGHT,
+                Response::Maybe,
+            ),
+            answered(
+                all_day("Maybe all day dark", d(2026, 11, 25), 1),
+                VERY_DARK,
+                Response::Maybe,
+            ),
         ];
         let now = Utc.with_ymd_and_hms(2026, 11, 11, 12, 0, 0).unwrap();
         let view = month_view(&events, d(2026, 11, 11), Warsaw, now, Weekday::Mon);
@@ -346,6 +393,51 @@ mod tests {
         }
     }
 
+    /// `TC-06-17`: in the month view the user's answer marks a timed event's row as it marks an
+    /// event in the week view — maybe striped, declined in a solid outline of its colour, an
+    /// invitation in its dashed one — and an all-day chip as a bar of the week view.
+    #[test]
+    fn tc_06_17_maybe_is_striped_and_a_declined_event_outlined_in_the_month_view() {
+        let at = |title: &str, day| timed(title, d(2026, 11, day), (9, 0), (10, 0));
+        let c = VERY_DARK;
+        let events = [
+            answered(at("Accepted", 12), c, Response::Accepted),
+            answered(at("Invited", 12), c, Response::Awaiting),
+            answered(at("Perhaps", 13), c, Response::Maybe),
+            answered(at("Declined", 13), c, Response::Declined),
+            answered(all_day("Offsite", d(2026, 11, 14), 1), c, Response::Maybe),
+            answered(all_day("Party", d(2026, 11, 14), 1), c, Response::Declined),
+        ];
+        let now = Utc.with_ymd_and_hms(2026, 11, 11, 12, 0, 0).unwrap();
+        let view = month_view(&events, d(2026, 11, 11), Warsaw, now, Weekday::Mon);
+        let regional = Regional::from_env(|_| None);
+
+        for scheme in [Scheme::Light, Scheme::Dark] {
+            let shapes = screen::drawn(Vec2::new(1600.0, 900.0), 1.0, scheme, None, |ui| {
+                show(ui, &view, &regional, &mut State::default(), &mut None);
+            });
+            let fill = crate::appearance::visuals(scheme).panel_fill;
+            let background = Rgb(fill.r(), fill.g(), fill.b());
+            // Striped, in a solid outline; and hollow, for the chips.
+            for (title, mark) in [
+                ("Accepted", (false, false)),
+                ("Invited", (false, false)),
+                ("Perhaps", (true, false)),
+                ("Declined", (false, true)),
+                ("Offsite", (true, false)),
+                ("Party", (false, true)),
+            ] {
+                let drawn = (
+                    screen::striped(&shapes, title),
+                    screen::outlined(&shapes, title, c),
+                );
+                assert_eq!(drawn, mark, "{scheme:?}, {title}");
+            }
+            assert_ne!(screen::under(&shapes, "Offsite"), background, "{scheme:?}");
+            assert_eq!(screen::under(&shapes, "Party"), background, "{scheme:?}");
+        }
+    }
+
     /// `TC-04-06`: events over by 11 November at 13:00, faded, keep their text at 4.5:1.
     #[test]
     fn tc_04_06_text_of_events_that_are_over_reads_at_4_5_in_both_themes() {
@@ -359,6 +451,7 @@ mod tests {
             colored(at("Past dark", 3), VERY_DARK),
             answered(at("Past invited", 4), VERY_LIGHT, Response::Awaiting),
             answered(at("Past declined", 5), VERY_DARK, Response::Declined),
+            answered(at("Past maybe", 6), VERY_LIGHT, Response::Maybe),
             colored(all_day("All day light", d(2026, 11, 6), 1), VERY_LIGHT),
             colored(all_day("All day dark", d(2026, 11, 10), 1), VERY_DARK),
         ];

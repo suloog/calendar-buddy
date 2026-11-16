@@ -10,7 +10,8 @@ use eframe::egui::{self, Align2, FontId, Pos2, ScrollArea, Sense, Vec2};
 use calendar_core::model::Rgb;
 
 use crate::grid_view::{
-    awaiting, color, event_label, event_text, fade, grid_line, openable, text_on,
+    awaiting, background, clear_under, color, declined, event_label, event_text, grid_line, hatch,
+    openable, text_on,
 };
 
 const DATE_WIDTH: f32 = 112.0;
@@ -138,24 +139,37 @@ pub fn show(
                     Pos2::new((x + rect.right()) / 2.0, y),
                     Vec2::new(rect.right() - x, ITEM_HEIGHT - 2.0),
                 );
-                // An invitation awaiting an answer (`MOD-06-U04`).
-                let ink = if item.awaiting {
-                    text_on(awaiting(&painter, row, item.color))
-                } else {
-                    visuals.text_color()
+                // The outline of an invitation awaiting an answer or of a declined event, or the
+                // stripes of a maybe, as the week view's events (`MOD-06-U08`).
+                let (ink, under) = match (item.awaiting, item.declined) {
+                    (true, _) => {
+                        let under = awaiting(&painter, row, item.color);
+                        (text_on(under), under)
+                    }
+                    (_, true) => {
+                        let under = declined(&painter, row, item.color);
+                        (text_on(under), under)
+                    }
+                    _ => (visuals.text_color(), background(&painter)),
                 };
-                painter.circle_filled(Pos2::new(x + 6.0, y), 5.0, color(item.color));
-                // A declined event, struck through and faded (`MOD-06-F14`).
-                if item.declined {
-                    fade(&painter, row);
+                if item.maybe {
+                    hatch(&painter, row, ink);
                 }
-                painter.text(
-                    Pos2::new(x + 20.0, y),
-                    Align2::LEFT_CENTER,
-                    time_label(item, view, regional),
-                    FontId::proportional(13.0),
-                    ink,
-                );
+                painter.circle_filled(Pos2::new(x + 6.0, y), 5.0, color(item.color));
+                let clipped = painter.with_clip_rect(row);
+                let time = time_label(item, view, regional);
+                let (at, font) = (Pos2::new(x + 20.0, y), FontId::proportional(13.0));
+                if item.maybe {
+                    clear_under(
+                        &clipped,
+                        at,
+                        Align2::LEFT_CENTER,
+                        &time,
+                        font.clone(),
+                        under,
+                    );
+                }
+                painter.text(at, Align2::LEFT_CENTER, time, font, ink);
                 // As wide as its word, at the row's end and in its middle, in the accent as in
                 // the event's details; the title ends in "…" before it.
                 let join_size = item.meet.as_ref().map(|_| {
@@ -167,12 +181,32 @@ pub fn show(
                 });
                 let title = x + 20.0 + TIME_WIDTH;
                 let room = row.right() - title - join_size.map_or(4.0, |size| size.x + 12.0);
+                let (label, font) = (
+                    event_label(item.title.as_deref(), item.read_only, item.saving),
+                    crate::appearance::strong(13.0),
+                );
+                if item.maybe {
+                    // No further than the title is drawn, cut short.
+                    let under_title = clipped.with_clip_rect(egui::Rect::from_min_max(
+                        Pos2::new(title, row.top()),
+                        Pos2::new(title + room, row.bottom()),
+                    ));
+                    let at = Pos2::new(title, y);
+                    clear_under(
+                        &under_title,
+                        at,
+                        Align2::LEFT_CENTER,
+                        &label,
+                        font.clone(),
+                        under,
+                    );
+                }
                 event_text(
                     &painter,
                     Pos2::new(title, y),
                     Align2::LEFT_CENTER,
-                    event_label(item.title.as_deref(), item.read_only, item.saving),
-                    crate::appearance::strong(13.0),
+                    label,
+                    font,
                     ink,
                     item.declined,
                     room,
@@ -231,6 +265,8 @@ mod tests {
             answered(at("Invited dark", 12), VERY_DARK, Response::Awaiting),
             answered(at("Declined light", 13), VERY_LIGHT, Response::Declined),
             answered(at("Declined dark", 14), VERY_DARK, Response::Declined),
+            answered(at("Maybe light", 15), VERY_LIGHT, Response::Maybe),
+            answered(at("Maybe dark", 16), VERY_DARK, Response::Maybe),
         ];
         let now = Utc.with_ymd_and_hms(2026, 11, 11, 9, 0, 0).unwrap();
         let view = agenda_view(&events, Warsaw, now, 14);
@@ -243,6 +279,43 @@ mod tests {
             for event in &events {
                 let ratio = contrast_of(&shapes, &event.title);
                 assert!(ratio >= AA, "{scheme:?}, {}: {ratio}", event.title);
+            }
+        }
+    }
+
+    /// `TC-06-17`: in the agenda the user's answer marks an event's row as it marks an event in
+    /// the week view — maybe striped, declined in a solid outline of its colour, an invitation in
+    /// its dashed one.
+    #[test]
+    fn tc_06_17_maybe_is_striped_and_a_declined_event_outlined_in_the_agenda() {
+        let at = |title: &str, day| timed(title, d(2026, 11, day), (13, 0), (14, 0));
+        let c = VERY_DARK;
+        let events = [
+            answered(at("Accepted", 12), c, Response::Accepted),
+            answered(at("Invited", 12), c, Response::Awaiting),
+            answered(at("Perhaps", 13), c, Response::Maybe),
+            answered(at("Declined", 13), c, Response::Declined),
+        ];
+        let now = Utc.with_ymd_and_hms(2026, 11, 11, 9, 0, 0).unwrap();
+        let view = agenda_view(&events, Warsaw, now, 14);
+        let regional = Regional::from_env(|_| None);
+
+        for scheme in [Scheme::Light, Scheme::Dark] {
+            let shapes = screen::drawn(Vec2::new(1600.0, 900.0), 1.0, scheme, None, |ui| {
+                show(ui, &view, &regional, &mut None, &mut None);
+            });
+            // Striped, in a solid outline.
+            for (title, mark) in [
+                ("Accepted", (false, false)),
+                ("Invited", (false, false)),
+                ("Perhaps", (true, false)),
+                ("Declined", (false, true)),
+            ] {
+                let drawn = (
+                    screen::striped(&shapes, title),
+                    screen::outlined(&shapes, title, c),
+                );
+                assert_eq!(drawn, mark, "{scheme:?}, {title}");
             }
         }
     }

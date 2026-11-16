@@ -51,8 +51,10 @@ pub struct Block {
     /// An invitation awaiting the user's answer, drawn with a dashed outline and a light fill
     /// (`MOD-06-U04`).
     pub awaiting: bool,
-    /// An event the user declined, drawn struck through and faded (`MOD-06-F14`).
+    /// An event the user declined, drawn hollow and struck through (`MOD-06-F14`).
     pub declined: bool,
+    /// An event the user answered Maybe, drawn striped (`MOD-06-U07`).
+    pub maybe: bool,
     /// An event that is over, drawn faded (`MOD-04-U07`).
     pub past: bool,
     /// An out-of-office event, drawn hatched (`MOD-05-U01`).
@@ -73,8 +75,10 @@ pub struct Bar {
     /// An invitation awaiting the user's answer, drawn with a dashed outline and a light fill
     /// (`MOD-06-U04`).
     pub awaiting: bool,
-    /// An event the user declined, drawn struck through and faded (`MOD-06-F14`).
+    /// An event the user declined, drawn hollow and struck through (`MOD-06-F14`).
     pub declined: bool,
+    /// An event the user answered Maybe, drawn striped (`MOD-06-U07`).
+    pub maybe: bool,
     /// An event that is over, drawn faded (`MOD-04-U07`).
     pub past: bool,
     /// An all-day event, not a timed one lasting a day or longer.
@@ -151,6 +155,7 @@ pub fn grid_view(
                 saving: event.marked_saving(),
                 awaiting: event.about.awaiting(),
                 declined: event.about.declined(),
+                maybe: event.about.maybe(),
                 past: ended(event, zone, now),
                 movable: movable(event),
                 local: event.account_id == local::ACCOUNT_ID,
@@ -173,6 +178,7 @@ pub fn grid_view(
                 saving: event.marked_saving(),
                 awaiting: event.about.awaiting(),
                 declined: event.about.declined(),
+                maybe: event.about.maybe(),
                 past: ended(event, zone, now),
                 movable: movable(event),
                 local: event.account_id == local::ACCOUNT_ID,

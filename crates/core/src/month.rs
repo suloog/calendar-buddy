@@ -23,8 +23,10 @@ pub struct MonthItem {
     /// An invitation awaiting the user's answer, drawn with a dashed outline and a light fill
     /// (`MOD-06-U04`).
     pub awaiting: bool,
-    /// An event the user declined, drawn struck through and faded (`MOD-06-F14`).
+    /// An event the user declined, drawn hollow and struck through (`MOD-06-F14`).
     pub declined: bool,
+    /// An event the user answered Maybe, drawn striped (`MOD-06-U07`).
+    pub maybe: bool,
     /// An event that is over, drawn faded (`MOD-04-U07`).
     pub past: bool,
     /// Start of a timed event; `None` for all-day and multi-day events.
@@ -191,6 +193,7 @@ pub fn month_view(
             saving: event.marked_saving(),
             awaiting: event.about.awaiting(),
             declined: event.about.declined(),
+            maybe: event.about.maybe(),
             past: ended(event, zone, now),
             start: timed_start(event),
             lane,

@@ -22,13 +22,13 @@ depends_on: [US-06-05] # story IDs that must be done first
 
 ## Description
 
-Events the user declined stay in the views, struck through and faded, and one easy switch shows or hides them.
+Events the user declined stay in the views, struck through and hollow (`DEC-225`, `US-06-10`; faded until then), and one easy switch shows or hides them.
 
 ## Acceptance criteria
 
-- [ ] A declined event stays in the views, struck through and faded.
+- [ ] A declined event stays in the views, struck through.
 - [ ] One switch in the views hides and shows declined events; they are shown by default.
 
 ## Technical notes
 
-- Decisions: `DEC-61`, `DEC-62`.
+- Decisions: `DEC-61`, `DEC-62`, `DEC-225`.
