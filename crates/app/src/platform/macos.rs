@@ -97,39 +97,43 @@ const ITEM_NOT_FOUND: i32 = -25300;
 const USER_CANCELED: i32 = -128;
 const AUTH_FAILED: i32 = -25293;
 
-/// The user's login Keychain, as generic passwords of the app's service, one for each account
-/// (`DEC-47`). The Keychain is always there.
+/// The user's login Keychain, holding the tokens of all accounts as one generic password of the
+/// app's service (`DEC-47`, `DEC-227`). The Keychain is always there.
 pub struct SystemSecretStore;
 
-/// The tokens read or kept in this run, by account ID. The Keychain asks the user about each
-/// item a program reads, so the sign-in checks and the synchronization, which read the same
-/// tokens side by side, share one read of each (`DEC-224`).
-static TOKENS: Mutex<BTreeMap<String, Option<String>>> = Mutex::new(BTreeMap::new());
+/// The name of the one item holding the tokens of all accounts (`DEC-227`).
+const ALL_ACCOUNTS: &str = "all-accounts";
 
-/// The token of the account, as `read` the first time in this run; held while it reads, so a
-/// read beside it waits and takes the same token. One that failed is read again next time.
-fn read_once(
-    tokens: &Mutex<BTreeMap<String, Option<String>>>,
-    account_id: &str,
-    read: impl FnOnce(&str) -> Result<Option<String>, SecretStoreError>,
-) -> Result<Option<String>, SecretStoreError> {
-    let mut tokens = tokens.lock().unwrap_or_else(PoisonError::into_inner);
-    if let Some(token) = tokens.get(account_id) {
-        return Ok(token.clone());
-    }
-    let token = read(account_id)?;
-    tokens.insert(account_id.to_string(), token.clone());
-    Ok(token)
+/// The generic passwords of the app's service, by name: the user's login Keychain, or a fake in
+/// tests.
+trait Items {
+    fn get(&self, name: &str) -> Result<Option<Vec<u8>>, SecretStoreError>;
+    fn set(&self, name: &str, secret: &[u8]) -> Result<(), SecretStoreError>;
+    /// Deletes the item; nothing when there is none.
+    fn delete(&self, name: &str) -> Result<(), SecretStoreError>;
 }
 
-/// The token of the account as the Keychain holds it; `None` when it holds none.
-fn read(account_id: &str) -> Result<Option<String>, SecretStoreError> {
-    match passwords::get_generic_password(background::APP_ID, account_id) {
-        Ok(secret) => String::from_utf8(secret)
-            .map(Some)
-            .map_err(|_| SecretStoreError::Failed(texts::SECRET_NOT_READ.into())),
-        Err(error) if error.code() == ITEM_NOT_FOUND => Ok(None),
-        Err(error) => Err(failed(error)),
+/// The user's login Keychain.
+struct Keychain;
+
+impl Items for Keychain {
+    fn get(&self, name: &str) -> Result<Option<Vec<u8>>, SecretStoreError> {
+        match passwords::get_generic_password(background::APP_ID, name) {
+            Ok(secret) => Ok(Some(secret)),
+            Err(error) if error.code() == ITEM_NOT_FOUND => Ok(None),
+            Err(error) => Err(failed(error)),
+        }
+    }
+
+    fn set(&self, name: &str, secret: &[u8]) -> Result<(), SecretStoreError> {
+        passwords::set_generic_password(background::APP_ID, name, secret).map_err(failed)
+    }
+
+    fn delete(&self, name: &str) -> Result<(), SecretStoreError> {
+        match passwords::delete_generic_password(background::APP_ID, name) {
+            Err(error) if error.code() != ITEM_NOT_FOUND => Err(failed(error)),
+            _ => Ok(()),
+        }
     }
 }
 
@@ -140,33 +144,134 @@ fn failed(error: security_framework::base::Error) -> SecretStoreError {
     })
 }
 
+fn not_read() -> SecretStoreError {
+    SecretStoreError::Failed(texts::SECRET_NOT_READ.into())
+}
+
+/// The tokens of all accounts by account ID, as the one item holds them, read the first time
+/// this run needs one: the Keychain asks the user about each item a program reads, and an update
+/// is a new program to it (`DEC-227`). Held while read, so the sign-in checks and the
+/// synchronization, reading side by side, share one read (`DEC-224`); a read declined is tried
+/// again next time.
+struct Tokens(Mutex<Option<BTreeMap<String, String>>>);
+
+static TOKENS: Tokens = Tokens::new();
+
+impl Tokens {
+    const fn new() -> Self {
+        Tokens(Mutex::new(None))
+    }
+
+    /// Runs `with` on the tokens, read from `items` the first time in this run.
+    fn with<T>(
+        &self,
+        items: &impl Items,
+        with: impl FnOnce(&mut BTreeMap<String, String>) -> Result<T, SecretStoreError>,
+    ) -> Result<T, SecretStoreError> {
+        let mut held = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        if held.is_none() {
+            *held = Some(match items.get(ALL_ACCOUNTS)? {
+                Some(secret) => serde_json::from_slice(&secret).map_err(|_| not_read())?,
+                None => BTreeMap::new(),
+            });
+        }
+        with(held.as_mut().expect("read just now"))
+    }
+
+    fn load(
+        &self,
+        items: &impl Items,
+        account_id: &str,
+    ) -> Result<Option<String>, SecretStoreError> {
+        self.with(items, |tokens| {
+            if let Some(token) = tokens.get(account_id) {
+                return Ok(Some(token.clone()));
+            }
+            // Kept before `DEC-227` in an item of its own: moved into the one.
+            let Some(secret) = items.get(account_id)? else {
+                return Ok(None);
+            };
+            let token = String::from_utf8(secret).map_err(|_| not_read())?;
+            write(items, tokens, |tokens| {
+                tokens.insert(account_id.to_string(), token.clone());
+            })?;
+            items.delete(account_id)?;
+            Ok(Some(token))
+        })
+    }
+
+    fn save(
+        &self,
+        items: &impl Items,
+        account_id: &str,
+        token: &str,
+    ) -> Result<(), SecretStoreError> {
+        self.with(items, |tokens| {
+            write(items, tokens, |tokens| {
+                tokens.insert(account_id.to_string(), token.to_string());
+            })
+        })
+    }
+
+    /// The account's token, taken out of the Keychain.
+    fn take(
+        &self,
+        items: &impl Items,
+        account_id: &str,
+    ) -> Result<Option<String>, SecretStoreError> {
+        self.with(items, |tokens| {
+            let token = match tokens.get(account_id).cloned() {
+                Some(token) => {
+                    write(items, tokens, |tokens| {
+                        tokens.remove(account_id);
+                    })?;
+                    Some(token)
+                }
+                // Kept before `DEC-227` in an item of its own.
+                None => {
+                    (items.get(account_id).ok().flatten()).and_then(|s| String::from_utf8(s).ok())
+                }
+            };
+            items.delete(account_id)?;
+            Ok(token)
+        })
+    }
+}
+
+/// Writes the `tokens` with `change` made to them as the one item, deleted once no token is
+/// left, and keeps them so once written.
+fn write(
+    items: &impl Items,
+    tokens: &mut BTreeMap<String, String>,
+    change: impl FnOnce(&mut BTreeMap<String, String>),
+) -> Result<(), SecretStoreError> {
+    let mut changed = tokens.clone();
+    change(&mut changed);
+    if changed.is_empty() {
+        items.delete(ALL_ACCOUNTS)?;
+    } else {
+        let secret = serde_json::to_vec(&changed).expect("strings make JSON");
+        items.set(ALL_ACCOUNTS, &secret)?;
+    }
+    *tokens = changed;
+    Ok(())
+}
+
 impl SecretStore for SystemSecretStore {
     fn check(&self) -> Result<(), SecretStoreError> {
         Ok(())
     }
 
     fn save(&self, account: &Account, refresh_token: &str) -> Result<(), SecretStoreError> {
-        let mut tokens = TOKENS.lock().unwrap_or_else(PoisonError::into_inner);
-        passwords::set_generic_password(background::APP_ID, &account.id, refresh_token.as_bytes())
-            .map_err(failed)?;
-        tokens.insert(account.id.clone(), Some(refresh_token.to_string()));
-        Ok(())
+        TOKENS.save(&Keychain, &account.id, refresh_token)
     }
 
     fn load(&self, account_id: &str) -> Result<Option<String>, SecretStoreError> {
-        read_once(&TOKENS, account_id, read)
+        TOKENS.load(&Keychain, account_id)
     }
 
     fn take(&self, account_id: &str) -> Result<Option<String>, SecretStoreError> {
-        let mut tokens = TOKENS.lock().unwrap_or_else(PoisonError::into_inner);
-        let refresh_token = match tokens.remove(account_id) {
-            Some(token) => token,
-            None => read(account_id).ok().flatten(),
-        };
-        match passwords::delete_generic_password(background::APP_ID, account_id) {
-            Err(error) if error.code() != ITEM_NOT_FOUND => Err(failed(error)),
-            _ => Ok(refresh_token),
-        }
+        TOKENS.take(&Keychain, account_id)
     }
 }
 
@@ -549,33 +654,119 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
-    #[test]
-    fn the_checks_and_the_synchronization_reading_a_token_side_by_side_read_the_keychain_once() {
-        let tokens = Mutex::new(BTreeMap::new());
-        let reads = std::sync::atomic::AtomicUsize::new(0);
-        let read = |_: &str| {
-            reads.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-            std::thread::sleep(std::time::Duration::from_millis(50));
-            Ok(Some("token".to_string()))
-        };
-        std::thread::scope(|scope| {
-            let readers: Vec<_> = (0..2)
-                .map(|_| scope.spawn(|| read_once(&tokens, "1", read)))
-                .collect();
-            for reader in readers {
-                assert_eq!(reader.join().unwrap().unwrap().as_deref(), Some("token"));
-            }
-        });
-        assert_eq!(reads.into_inner(), 1);
+    /// A Keychain of the app's service, counting the reads of each item; declining them while
+    /// `declined`.
+    #[derive(Default)]
+    struct FakeKeychain {
+        items: Mutex<BTreeMap<String, Vec<u8>>>,
+        reads: Mutex<Vec<String>>,
+        declined: std::sync::atomic::AtomicBool,
+    }
 
-        // A read the user declined is tried again.
-        let declined = |_: &str| Err(SecretStoreError::Failed(texts::UNLOCKING_DECLINED.into()));
-        assert!(read_once(&tokens, "2", declined).is_err());
-        assert_eq!(
-            read_once(&tokens, "2", |_| Ok(None)).unwrap(),
-            None,
-            "read again"
-        );
+    impl FakeKeychain {
+        fn put(&self, name: &str, secret: &str) {
+            let mut items = self.items.lock().unwrap();
+            items.insert(name.to_string(), secret.as_bytes().to_vec());
+        }
+
+        fn names(&self) -> Vec<String> {
+            self.items.lock().unwrap().keys().cloned().collect()
+        }
+
+        /// The tokens the one item holds, by account.
+        fn held(&self) -> BTreeMap<String, String> {
+            let items = self.items.lock().unwrap();
+            serde_json::from_slice(&items[ALL_ACCOUNTS]).unwrap()
+        }
+
+        fn reads_of(&self, name: &str) -> usize {
+            self.reads
+                .lock()
+                .unwrap()
+                .iter()
+                .filter(|read| *read == name)
+                .count()
+        }
+    }
+
+    impl Items for FakeKeychain {
+        fn get(&self, name: &str) -> Result<Option<Vec<u8>>, SecretStoreError> {
+            self.reads.lock().unwrap().push(name.to_string());
+            std::thread::sleep(std::time::Duration::from_millis(20));
+            if self.declined.load(std::sync::atomic::Ordering::SeqCst) {
+                return Err(SecretStoreError::Failed(texts::UNLOCKING_DECLINED.into()));
+            }
+            Ok(self.items.lock().unwrap().get(name).cloned())
+        }
+
+        fn set(&self, name: &str, secret: &[u8]) -> Result<(), SecretStoreError> {
+            let mut items = self.items.lock().unwrap();
+            items.insert(name.to_string(), secret.to_vec());
+            Ok(())
+        }
+
+        fn delete(&self, name: &str) -> Result<(), SecretStoreError> {
+            self.items.lock().unwrap().remove(name);
+            Ok(())
+        }
+    }
+
+    /// `TC-11-13`
+    #[test]
+    fn tc_11_13_the_tokens_of_all_accounts_are_one_item_read_once_and_earlier_items_move_into_it() {
+        let keychain = FakeKeychain::default();
+        keychain.put("1", "one");
+        keychain.put("2", "two");
+        let token = |tokens: &Tokens, id| tokens.load(&keychain, id).unwrap();
+
+        // 1. The earlier items are moved into the one.
+        let run = Tokens::new();
+        assert_eq!(token(&run, "1").as_deref(), Some("one"));
+        assert_eq!(token(&run, "2").as_deref(), Some("two"));
+        assert_eq!(keychain.names(), [ALL_ACCOUNTS]);
+
+        // 2. A new account; in a new run, the checks and the synchronization reading side by side
+        // read the one item once.
+        run.save(&keychain, "3", "three").unwrap();
+        assert_eq!(keychain.reads_of(ALL_ACCOUNTS), 1);
+        let next = Tokens::new();
+        std::thread::scope(|scope| {
+            let (next, token) = (&next, &token);
+            let readers: Vec<_> = ["1", "2", "3"]
+                .into_iter()
+                .map(|id| scope.spawn(move || token(next, id)))
+                .collect();
+            let read: Vec<_> = readers.into_iter().map(|r| r.join().unwrap()).collect();
+            assert_eq!(
+                read,
+                [Some("one"), Some("two"), Some("three")].map(|t| t.map(String::from))
+            );
+        });
+        assert_eq!(keychain.reads_of(ALL_ACCOUNTS), 2);
+        let held: Vec<_> = keychain.held().into_values().collect();
+        assert_eq!(held, ["one", "two", "three"]);
+
+        // 3. Declined, the Keychain is read again next time.
+        let declined = Tokens::new();
+        keychain
+            .declined
+            .store(true, std::sync::atomic::Ordering::SeqCst);
+        let refused = SecretStoreError::Failed(texts::UNLOCKING_DECLINED.into());
+        assert_eq!(declined.load(&keychain, "1"), Err(refused));
+        keychain
+            .declined
+            .store(false, std::sync::atomic::Ordering::SeqCst);
+        assert_eq!(token(&declined, "1").as_deref(), Some("one"));
+
+        // 4. Removing each account gives its token back, and the last one deletes the item.
+        for (id, removed) in [("1", "one"), ("2", "two"), ("3", "three")] {
+            assert_eq!(
+                declined.take(&keychain, id).unwrap().as_deref(),
+                Some(removed)
+            );
+        }
+        assert!(keychain.names().is_empty());
+        assert_eq!(token(&declined, "1"), None);
     }
 
     #[test]

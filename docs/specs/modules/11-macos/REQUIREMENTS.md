@@ -42,7 +42,7 @@ Every requirement in this module is priority **must** unless marked otherwise.
 
 ### Signing in
 
-- [MOD-11-F03] Each account's refresh token is kept in the user's login Keychain, as an item of the app's own service (`calendar-buddy`, or `calendar-buddy-dev` for a debug build) named by the account; after a restart the account stays connected; removing the account deletes its item (`MOD-01-F04`, `MOD-01-F07`, `NFR-04`); within a run each item is read once. — *source: `DEC-47`, `DEC-217`, `DEC-224`*
+- [MOD-11-F03] The refresh tokens of all accounts are kept in the user's login Keychain as one item of the app's own service (`calendar-buddy`, or `calendar-buddy-dev` for a debug build), named `all-accounts`; after a restart the accounts stay connected; removing an account takes its token out of the item, and the last one deletes the item (`MOD-01-F04`, `MOD-01-F07`, `NFR-04`); a token an earlier version kept in an item of its own is moved into it the first time it is read; within a run the item is read once. — *source: `DEC-47`, `DEC-217`, `DEC-224`, `DEC-227`*
 - [MOD-11-F04] When the user declines to unlock the Keychain or to let the app read its item, the app says that unlocking was declined, as when the secret store on Linux stays locked. — *source: `DEC-217`*
 - [MOD-11-F05] Sign-in, Join and other links open in the system's default browser. — *source: `DEC-217`*
 
@@ -71,7 +71,7 @@ Every requirement in this module is priority **must** unless marked otherwise.
 - The home directory is not known → no bundle and no launch agent are written; the app runs as it was started.
 - The program runs from inside the bundle → it is its own copy; nothing is copied.
 - The bundle's program is replaced while it runs → the running copy keeps running; the new one is used from the next start.
-- A new version was installed → signed with the user's certificate, the app is the same for the Keychain and nothing is asked; signed ad hoc, macOS asks once for each account's item whether the app may read it, and "Always Allow" keeps it from asking again until the next version; declining is `MOD-11-F04`.
+- A new version was installed → macOS asks once, for the one item of all accounts, whether the app may read it, with the user's certificate or ad hoc: the Keychain's partition list knows a build without an Apple developer team by its own hash (`DEC-227`); "Always Allow" keeps it from asking again until the next version; declining is `MOD-11-F04`.
 - Notifications not allowed for the app in *System Settings → Notifications*, or declined when macOS asks the first time → none are shown; the system decides, as "do not disturb" does (`MOD-07`).
 - A program run outside the bundle (`cargo run`, `~/.cargo/bin`) → it runs as the bundle's copy (`MOD-11-F02`); only when the bundle cannot be made are its notifications shown on behalf of Script Editor, without buttons, a click opening nothing (`DEC-64`).
 - "Quit" in the app's menu or Cmd+Q while the window is shown → the app ends, as "Quit" in the menu bar icon's menu does.
@@ -82,7 +82,7 @@ Every requirement in this module is priority **must** unless marked otherwise.
 
 ## Integrations
 
-- **Keychain** (read and write): each account's refresh token, through the Security framework.
+- **Keychain** (read and write): the refresh tokens of all accounts, as one item, through the Security framework (`DEC-227`).
 - **Keychain** (read, through `security find-identity` and `codesign`): the user's "Calendar Buddy" code signing certificate, when there is one, to sign the bundle (`DEC-224`).
 - **Launch Services and launchd** (write): the bundle in `~/Applications`, the launch agent in `~/Library/LaunchAgents`.
 - **Notification Center** (write, and answers back): notifications through the UserNotifications framework from the bundle, with a category of buttons; through AppleScript's `display notification` outside it.
@@ -92,11 +92,12 @@ Every requirement in this module is priority **must** unless marked otherwise.
 ## Technical notes
 
 - The platform code is split by target: `crates/app/src/platform/linux.rs` and `crates/app/src/platform/macos.rs` (with `macos/menu_bar.rs` and `macos/notifications.rs`), each implementing `calendar_core::platform`; the Linux crates (`secret-service`, `zbus`, `ksni`) are Linux-only dependencies, `security-framework` and the `objc2` crates macOS-only.
-- The bundle: `Contents/Info.plist` (`CFBundleIdentifier` `pl.ordergroup.CalendarBuddy`, `…Dev` for a debug build), `Contents/MacOS/<app ID>` — a copy of the running program, written to a new file renamed into place — `Contents/Resources/AppIcon.icns`, the app's 256×256 PNG in an `ic08` entry, and `Contents/Resources/program`, the length and time of the program copied. The bundle is signed when `codesign --verify --strict` fails: with `codesign --force --sign "Calendar Buddy"` when `security find-identity -p codesigning` lists that certificate, ad hoc (`--sign -`) otherwise or when it cannot sign; notifications need a signed bundle (`DEC-218`), and the Keychain knows a certificate's signature across updates (`DEC-224`). Started outside the bundle, the program `exec`s the bundle's copy (`SystemLauncher::run_from_bundle`); the tokens read in a run are kept in memory, one read each (`TOKENS`).
+- The bundle: `Contents/Info.plist` (`CFBundleIdentifier` `pl.ordergroup.CalendarBuddy`, `…Dev` for a debug build), `Contents/MacOS/<app ID>` — a copy of the running program, written to a new file renamed into place — `Contents/Resources/AppIcon.icns`, the app's 256×256 PNG in an `ic08` entry, and `Contents/Resources/program`, the length and time of the program copied. The bundle is signed when `codesign --verify --strict` fails: with `codesign --force --sign "Calendar Buddy"` when `security find-identity -p codesigning` lists that certificate, ad hoc (`--sign -`) otherwise or when it cannot sign; notifications need a signed bundle (`DEC-218`), and the Keychain knows a certificate's signature across updates (`DEC-224`). Started outside the bundle, the program `exec`s the bundle's copy (`SystemLauncher::run_from_bundle`); the item of the tokens read in a run is kept in memory, read once (`TOKENS`).
 - The launch agent: `~/Library/LaunchAgents/<bundle ID>.plist` with `RunAtLoad`, the program and `--in-tray`; with the menu bar icon the window starts hidden (`background::starts_shown`).
 - The window hides instead of closing (`platform::WINDOW_HIDES`): eframe runs once, its loop never stops while the app runs, and `App::logic` keeps synchronizing and reminding while the window is hidden; the Dock follows through the activation policy (Regular ↔ Accessory). The status item is made from the main dispatch queue, which runs once winit has made AppKit's application. Becoming active (`NSApplicationDidBecomeActiveNotification`) counts as a second launch. The status item's button has no menu of its own: it sends its action on a left and a right mouse-up, and the action pops the menu up for a right or Control click and opens the window for any other (`DEC-220`).
 - Notifications: one category for each set of buttons (`Action::buttons`), each button keyed as on Linux; the notification center's delegate calls back with the notification's identifier; `UNNotificationDefaultActionIdentifier` is the click. Whether the program runs from the bundle is read from `NSBundle.mainBundle.bundleIdentifier`.
 - The appearance is read from the global `AppleInterfaceStyle` default every 5 seconds.
+- The tokens: the generic password `all-accounts` of the app's service holds a JSON object of refresh tokens by account ID; an account's token missing from it is looked for in a generic password named by the account ID, as kept before `DEC-227`, and moved. A program may read an item when it is on the item's access list (for a certificate's signature, `identifier … and certificate leaf = …`) and on its partition list (`cdhash:…` for a program signed without a team), so every new build is asked about once.
 - The regional settings (`platform::regional`): `NSLocale.currentLocale.localeIdentifier` names the locale, whose data is glibc's (`Regional::from_system`), and `NSCalendar.currentCalendar.firstWeekday` gives the first day of the week, counted from 1 for Sunday as glibc counts it.
 - Single instance comes from Launch Services; the app claims nothing itself.
 - The config and cache directories stay `~/.config/calendar-buddy` and `~/.cache/calendar-buddy`, shared with Linux's layout (`DEC-77`, `DEC-87`).
@@ -106,6 +107,7 @@ Every requirement in this module is priority **must** unless marked otherwise.
 
 - Windows — still deferred (`DEC-02`, `MOD-08`).
 - An app signed with a developer identity and notarized, a `.dmg` or the App Store — the app is built on the Mac it runs on and signed there, ad hoc or with the user's own self-signed certificate (`DEC-217`, `DEC-218`, `DEC-224`).
+- An update that asks the Keychain nothing — that needs a developer identity (`DEC-217`, `DEC-227`).
 - Moving the config and cache to `~/Library` — `DEC-217`.
 - Delivering reminders while the app is completely closed — as on Linux (`MOD-07`).
 
@@ -114,6 +116,6 @@ Every requirement in this module is priority **must** unless marked otherwise.
 - [ ] After `cargo install` and one start, "Calendar Buddy.app" is in `~/Applications` with its icon and opens from Spotlight.
 - [ ] A Google account connected on the Mac stays connected after a restart, with its token in the Keychain; removing it deletes the item.
 - [ ] "Start at login" starts the app at the next login; a reminder shows a macOS notification; switching the system to dark switches the app.
-- [ ] Started from the terminal, the app runs as its bundle's copy; with the user's certificate, a new version asks the Keychain nothing, and a run asks about each item at most once.
+- [ ] Started from the terminal, the app runs as its bundle's copy; a new version asks the Keychain once, for all accounts together, and a run asks at most once.
 - [ ] Started from Launchpad with the region Poland, the week starts on Monday and months and days are named in Polish, as from the terminal.
 - [ ] (Second stage) Closing the window leaves the app in the menu bar, reminders keep arriving, and Snooze and Join work from the notification.

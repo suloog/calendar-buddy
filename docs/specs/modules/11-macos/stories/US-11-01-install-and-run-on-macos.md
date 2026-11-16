@@ -28,7 +28,7 @@ The same `cargo install` as on Linux, and one start of the installed program, pu
 
 - [ ] After `cargo install --path crates/app --locked` and one start of `~/.cargo/bin/calendar-buddy`, `~/Applications` holds "Calendar Buddy.app" with the app's icon; it opens from Spotlight and Launchpad, and a debug build makes "Calendar Buddy (dev).app" beside it.
 - [ ] After a new version is installed and started once from `~/.cargo/bin`, the bundle holds the new program, signed ad hoc, or with the user's own certificate (`DEC-218`, `DEC-224`); its files that did not change are not rewritten, and a copy running from the bundle keeps running.
-- [ ] A Google account connected on the Mac keeps its token in the login Keychain under the service `calendar-buddy`; after the app is restarted the account is still connected without signing in again, and removing the account deletes the item.
+- [ ] A Google account connected on the Mac keeps its token in the login Keychain under the service `calendar-buddy`; after the app is restarted the account is still connected without signing in again, and removing the account deletes its token (since `DEC-227`, all accounts are one item, `all-accounts`, deleted with the last account).
 - [ ] Declining to let the app read its Keychain item shows that unlocking was declined, and the account is not lost.
 - [ ] Turning on "Start at login" adds `~/Library/LaunchAgents/pl.ordergroup.CalendarBuddy.plist`; at the next login the app starts (in the menu bar since `US-11-02`); turning it off removes the file.
 - [ ] A reminder shows a macOS notification with the event's title, start time and location.

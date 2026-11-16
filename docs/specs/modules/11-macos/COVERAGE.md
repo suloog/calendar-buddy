@@ -79,8 +79,9 @@
 | `US-11-05#2` | With the window shown behind other apps, a click on the icon brings it t… | `TC-11-09` | manual-only | menu bar |
 | `US-11-05#3` | A right click, or a click with Control held, shows the menu with "Open C… | `TC-11-09` | manual-only | menu bar |
 | `US-11-06#1` | Started from `~/.cargo/bin` or with `cargo run`, the app brings its bundl… | `TC-11-10` | manual-only | terminal, Notification Center |
-| `US-11-06#2` | With a "Calendar Buddy" code signing certificate, the next new version's… | `TC-11-10` | manual-only | real Keychain and certificate |
-| `US-11-06#3` | Within a run the app asks about each account's Keychain item at most onc… | `TC-11-10` | manual-only | real Keychain prompt; one read per run unit-tested (`read_once`) |
+| `US-11-06#2` | With a "Calendar Buddy" code signing certificate, the next new version's… | `TC-11-10` | manual-only | real Keychain and certificate; asks once an update (`DEC-227`) |
+| `US-11-06#3` | Within a run the app asks about its Keychain item at most once, however… | `TC-11-10`, `TC-11-13` | auto + manual-only | real Keychain prompt by hand; one read per run against a fake Keychain |
+| `US-11-06#4` | The refresh tokens of all accounts are one Keychain item, `all-accounts`… | `TC-11-13`, `TC-11-10` | auto + manual-only | the moving against a fake Keychain; the real items by hand |
 | `US-11-07#1` | With the region Poland in System Settings, the app started from Launch… | `TC-11-11`, `TC-11-12` | auto + manual-only | — |
 | `US-11-07#2` | With another first day of the week chosen in System Settings, the view… | `TC-11-11`, `TC-11-12` | auto + manual-only | — |
 | `US-11-07#3` | A region whose language glibc has no locale for, as English with the r… | `TC-11-11` | auto | — |
@@ -92,7 +93,7 @@
 | The home directory is not known → no bundle and no launch agent are writ… | — | smoke depth — not tested yet (`DEC-65`) |
 | The program runs from inside the bundle → it is its own copy; nothing is… | `TC-11-02` | — |
 | The bundle's program is replaced while it runs → the running copy keeps… | — | smoke depth — not tested yet (`DEC-65`); the copy is written to a new file renamed into place |
-| A new version was installed → signed with the user's certificate, nothin… | `TC-11-10` | — |
+| A new version was installed → macOS asks once, for the one item of all a… | `TC-11-10` | — |
 | Notifications not allowed for the app in *System Settings → Notifications… | — | the system decides; not tested |
 | A program run outside the bundle (`cargo run`, `~/.cargo/bin`) → it runs… | `TC-11-10` | — |
 | "Quit" in the app's menu or Cmd+Q while the window is shown → the app en… | — | smoke depth — not tested yet (`DEC-65`) |

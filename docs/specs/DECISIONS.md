@@ -2737,3 +2737,15 @@
 - **Scope effect:** within scope — how macOS provides `MOD-03-F16`
 - **Resolves:** —
 - **Status:** accepted
+
+## [DEC-227] On macOS the sign-ins of all accounts are one Keychain item, so that an update asks once
+
+- **Date:** 2026-11-16
+- **Decided by:** client (product owner — Maciej), choosing the one item from the options delivery (Claude) gave
+- **Source:** conversation 2026-11-16: started from the terminal after an update, the app asked the Keychain's password again, once for each account, although it was signed with the user's certificate (`DEC-224`); the items' access lists show why
+- **Affects:** `DEC-47` (on macOS), `DEC-224`, `MOD-11-F03`, the constraints and edge cases, integrations, technical notes, out of scope and acceptance criteria of `MOD-11`, `US-11-01`, `US-11-06`, `TC-11-04`, `TC-11-10`, new `TC-11-13`, `README.md`
+- **Decision:** On macOS the refresh tokens of all accounts are kept in one generic password of the app's service (`calendar-buddy`, `calendar-buddy-dev` for a debug build), named `all-accounts`, holding them by account; it is read once in a run (`DEC-224`). A token an earlier version kept in an item of its own, named by its account, is moved into it the first time it is read, and that item deleted. Removing an account takes its token out, and the item is deleted with the last one. So an update asks the Keychain once, for all accounts together, and "Always Allow" keeps it from asking again until the next version. This replaces, in `DEC-224`, "once Always Allow was chosen, installing and starting a later version asks the Keychain nothing": the Keychain lets a program read an item when it is on the item's access list — which the certificate's signature keeps it on across updates — and when it is on the item's partition list, which knows a program signed without an Apple developer team by the hash of that very build, so every update is new to it; asking nothing needs a developer identity, outside the scope (`DEC-217`). The certificate is still used when there is one; the README no longer offers it as the way to be asked less. Linux, whose secret store asks nothing, keeps an item for each account.
+- **Why:** With one item for each account, each update asked as many times as there are accounts; with one item it asks once. Nothing short of a paid Apple developer identity keeps the partition list from asking after an update.
+- **Scope effect:** within scope — how macOS keeps `MOD-01`'s sign-ins
+- **Resolves:** —
+- **Status:** accepted

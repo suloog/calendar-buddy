@@ -68,18 +68,12 @@ KeePassXC, through the Secret Service API; on macOS the Keychain.
    its menu bar icon), pull, run the same `cargo install` and start `~/.cargo/bin/calendar-buddy`
    once more.
 
-   macOS asks whether the app may read each account's sign-in from the Keychain; choose
-   **Always Allow**. To be asked only once, not after every update, make the app a certificate
-   of its own, once: open Certificate Assistant with
-   `open "/System/Library/CoreServices/Certificate Assistant.app"` (on recent macOS, Keychain
-   Access opens the Passwords app instead), choose *Create a Certificate…*, name it
-   `Calendar Buddy`, with *Identity Type* "Self Signed Root" and *Certificate Type* "Code
-   Signing". macOS need not trust it — `security find-identity -p codesigning` lists it as
-   `CSSMERR_TP_NOT_TRUSTED`, and it signs all the same. The next update signs the app with it
-   (macOS asks once whether `codesign` may use the key; choose **Always Allow**), and the
-   Keychain then knows it as the same app across updates. Not to wait for an update, quit the
-   app and run `codesign --force --sign "Calendar Buddy" ~/Applications/Calendar\ Buddy.app`;
-   at its next start the Keychain asks about each account one last time.
+   At its first start after an install or an update, macOS asks once whether the app may read
+   your accounts' sign-ins from the Keychain; enter your password and choose **Always Allow**.
+   Starting the same version again asks nothing, but each update asks once more: a Mac knows an
+   app built on it without an Apple developer account by that very build. A self-signed
+   `Calendar Buddy` code signing certificate, which the app signs itself with when there is
+   one, does not change that.
 
    Closing the window leaves the app in the menu bar (a calendar icon), where it keeps reminding
    you; a click on the icon opens the window, and a right click shows its menu, which opens the
