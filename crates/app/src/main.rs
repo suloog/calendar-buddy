@@ -377,7 +377,7 @@ struct CalendarApp {
 impl CalendarApp {
     fn new(ctx: egui::Context, signals: Receiver<Option<Signal>>, tray: bool) -> Self {
         appearance::install(&ctx);
-        let regional = Regional::from_env(|key| std::env::var(key).ok());
+        let regional = platform::regional();
         let zone = system_zone();
         let zone_changes = watch_zone(zone, ctx.clone());
         let today = Utc::now().with_timezone(&zone).date_naive();

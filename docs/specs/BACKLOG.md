@@ -40,8 +40,8 @@ the other way round (requirement → stories) lives in the module's `COVERAGE.md
 | `MOD-07` Reminders and notifications | 24 / 3 | 8 | 8 | sliced |
 | `MOD-09` Local calendars | 21 / 6 | 5 | 5 | sliced |
 | `MOD-10` Events from a description | 27 / 8 | 5 | 0 | sliced |
-| `MOD-11` macOS | 12 / 3 | 6 | 2 | sliced |
-| **Total** | **215 / 55** | **70** | **60** | 10 / 10 modules sliced |
+| `MOD-11` macOS | 13 / 3 | 7 | 2 | sliced |
+| **Total** | **216 / 55** | **71** | **60** | 10 / 10 modules sliced |
 
 A module counts as **sliced** once part 1 of its `COVERAGE.md` has no empty rows. `MOD-08` (deferred scope) holds no requirements and is not listed.
 
@@ -184,3 +184,4 @@ A module counts as **sliced** once part 1 of its `COVERAGE.md` has no empty rows
 | `US-11-04` | As a User on a Mac, the app catches up after sleep, knows when I am offline and opens calendar subscription links, so that it behaves as it does on Linux | F11, F12 | must | draft | `US-11-01`, `US-11-02` | — |
 | `US-11-05` | As a User on a Mac, a click on the menu bar icon takes me to the app, and a right click shows its menu, so that I get back to my calendar in one click | U03 | must | done | `US-11-02` | — |
 | `US-11-06` | As a User on a Mac, the Keychain asks me about the app's sign-ins once, not after every update or start from the terminal, so that installing a new version doesn't bury me in password prompts | F02, F03, F07 | must | done | `US-11-01`, `US-11-03` | — |
+| `US-11-07` | As a User on a Mac, the calendar takes my region's formats and first day of the week from System Settings however I start it, so that the week starts on Monday from Launchpad too | F13 | must | review | `US-11-01`, `US-03-09` | — |

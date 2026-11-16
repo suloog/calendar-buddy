@@ -36,6 +36,7 @@
 | `MOD-11-F10` | `US-11-03` |
 | `MOD-11-F11` | `US-11-04` |
 | `MOD-11-F12` | `US-11-04` |
+| `MOD-11-F13` | `US-11-07` |
 
 ### UI/UX requirements
 
@@ -80,6 +81,9 @@
 | `US-11-06#1` | Started from `~/.cargo/bin` or with `cargo run`, the app brings its bundl… | `TC-11-10` | manual-only | terminal, Notification Center |
 | `US-11-06#2` | With a "Calendar Buddy" code signing certificate, the next new version's… | `TC-11-10` | manual-only | real Keychain and certificate |
 | `US-11-06#3` | Within a run the app asks about each account's Keychain item at most onc… | `TC-11-10` | manual-only | real Keychain prompt; one read per run unit-tested (`read_once`) |
+| `US-11-07#1` | With the region Poland in System Settings, the app started from Launch… | `TC-11-11`, `TC-11-12` | auto + manual-only | — |
+| `US-11-07#2` | With another first day of the week chosen in System Settings, the view… | `TC-11-11`, `TC-11-12` | auto + manual-only | — |
+| `US-11-07#3` | A region whose language glibc has no locale for, as English with the r… | `TC-11-11` | auto | — |
 
 ### Module constraints and edge cases
 
@@ -95,3 +99,4 @@
 | "Start at login" turned on → it starts the bundle's copy, which the app r… | `TC-11-03` | — |
 | Opening the app while it runs → macOS brings the running copy forward; n… | `TC-11-02` | — |
 | No network → until `MOD-11-F11` the app counts as online, and a failed s… | — | smoke depth — not tested yet (`DEC-65`) |
+| A region with a language glibc has no locale for, as English with the re… | `TC-11-11` | — |

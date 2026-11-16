@@ -2725,3 +2725,15 @@
 - **Scope effect:** within scope — how `MOD-06`'s answers are shown
 - **Resolves:** —
 - **Status:** accepted
+
+## [DEC-226] On macOS the regional settings are the ones System Settings sets, however the app is started
+
+- **Date:** 2026-11-16
+- **Decided by:** client (product owner — Maciej): the requirement is that formats follow the system's language and region, with no Polish interface (`DEC-31` stands); reading them from System Settings, which delivery (Claude) proposed, the product owner accepted
+- **Source:** conversation 2026-11-16: started from Launchpad, the app began the week on Sunday and named months and days in English, while started from the terminal it did not
+- **Affects:** `DEC-75` (on macOS), `MOD-03-F16`, new `MOD-11-F13`, the constraints and edge cases, integrations, technical notes and acceptance criteria of `MOD-11`, new `US-11-07`, new `TC-11-11`, new `TC-11-12`
+- **Decision:** On macOS the locale of dates and times is the one System Settings sets under General → Language & Region — the region with its language, as Foundation's current locale names it (`pl_PL`) — and the first day of the week is the one set there, as Foundation's current calendar gives it; the same whether the app is started from Launchpad, Spotlight, the Dock, at login or from a terminal. `LC_ALL`, `LC_TIME` and `LANG` (`DEC-75`), which on a Mac only a terminal sets, are not read there. The locale's data stays glibc's (`DEC-75`): a locale it has no data for, as English with the region Poland (`en_PL`), is POSIX, the first day of the week still the one set. The date format and the 24-hour clock that System Settings let the user choose apart from the region are not followed; the locale's are. The settings are read at start, as on Linux. Linux is unchanged. The interface stays in English (`DEC-31`).
+- **Why:** An app started by macOS gets none of the locale's variables, so the app fell back to POSIX — the week from Sunday, English names — against `MOD-03-F16`. System Settings are where a Mac user sets the region, and reading them for every start makes the terminal's start and the launcher's the same app.
+- **Scope effect:** within scope — how macOS provides `MOD-03-F16`
+- **Resolves:** —
+- **Status:** accepted

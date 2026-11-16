@@ -51,6 +51,7 @@ Every requirement in this module is priority **must** unless marked otherwise.
 - [MOD-11-F06] "Start at login" (`MOD-07-F16`) adds a launch agent that starts the program it was turned on from when the user logs in, in the menu bar without opening its window (`MOD-11-F09`); it is off until turned on, and turning it off removes the agent. — *source: `DEC-217`, `DEC-218`*
 - [MOD-11-F07] A reminder (`MOD-07-F01`) shows a macOS notification with the event's title, start time and, if any, location (`MOD-07-U01`); run as the bundle's copy it has the buttons of `MOD-11-F10`; when the bundle could not be made it has none (`DEC-64`). — *source: `DEC-217`, `DEC-218`, `DEC-224`*
 - [MOD-11-F08] The app follows the system's light or dark appearance (`MOD-04-F02`), within a few seconds of a change. — *source: `DEC-217`*
+- [MOD-11-F13] The first day of the week and the date and time formats (`MOD-03-F16`) follow System Settings → General → Language & Region — the region's locale and the first day of the week set there — however the app is started; read at start. — *source: `DEC-226`*
 
 ### Second stage
 
@@ -77,6 +78,7 @@ Every requirement in this module is priority **must** unless marked otherwise.
 - "Start at login" turned on → it starts the bundle's copy, which the app runs as (`MOD-11-F02`); only when the bundle could not be made does it start the program outside it.
 - Opening the app while it runs → macOS brings the running copy forward; no second copy runs (`MOD-07-F17`).
 - No network → until `MOD-11-F11` the app counts as online, and a failed synchronization says so as it does.
+- A region with a language glibc has no locale for, as English with the region Poland (`en_PL`) → dates and times in the POSIX locale, the week from the first day set in System Settings (`DEC-226`).
 
 ## Integrations
 
@@ -85,6 +87,7 @@ Every requirement in this module is priority **must** unless marked otherwise.
 - **Launch Services and launchd** (write): the bundle in `~/Applications`, the launch agent in `~/Library/LaunchAgents`.
 - **Notification Center** (write, and answers back): notifications through the UserNotifications framework from the bundle, with a category of buttons; through AppleScript's `display notification` outside it.
 - **Menu bar** (write): the app's status item, through AppKit.
+- **Foundation** (read): the current locale and calendar, for the regional settings (`DEC-226`).
 
 ## Technical notes
 
@@ -94,6 +97,7 @@ Every requirement in this module is priority **must** unless marked otherwise.
 - The window hides instead of closing (`platform::WINDOW_HIDES`): eframe runs once, its loop never stops while the app runs, and `App::logic` keeps synchronizing and reminding while the window is hidden; the Dock follows through the activation policy (Regular ↔ Accessory). The status item is made from the main dispatch queue, which runs once winit has made AppKit's application. Becoming active (`NSApplicationDidBecomeActiveNotification`) counts as a second launch. The status item's button has no menu of its own: it sends its action on a left and a right mouse-up, and the action pops the menu up for a right or Control click and opens the window for any other (`DEC-220`).
 - Notifications: one category for each set of buttons (`Action::buttons`), each button keyed as on Linux; the notification center's delegate calls back with the notification's identifier; `UNNotificationDefaultActionIdentifier` is the click. Whether the program runs from the bundle is read from `NSBundle.mainBundle.bundleIdentifier`.
 - The appearance is read from the global `AppleInterfaceStyle` default every 5 seconds.
+- The regional settings (`platform::regional`): `NSLocale.currentLocale.localeIdentifier` names the locale, whose data is glibc's (`Regional::from_system`), and `NSCalendar.currentCalendar.firstWeekday` gives the first day of the week, counted from 1 for Sunday as glibc counts it.
 - Single instance comes from Launch Services; the app claims nothing itself.
 - The config and cache directories stay `~/.config/calendar-buddy` and `~/.cache/calendar-buddy`, shared with Linux's layout (`DEC-77`, `DEC-87`).
 - Still to come: `NSWorkspace` and `NWPathMonitor` (sleep, network), and `CFBundleURLTypes` with an Apple Event handler (`webcal:` arrives as an event, not as an argument).
@@ -111,4 +115,5 @@ Every requirement in this module is priority **must** unless marked otherwise.
 - [ ] A Google account connected on the Mac stays connected after a restart, with its token in the Keychain; removing it deletes the item.
 - [ ] "Start at login" starts the app at the next login; a reminder shows a macOS notification; switching the system to dark switches the app.
 - [ ] Started from the terminal, the app runs as its bundle's copy; with the user's certificate, a new version asks the Keychain nothing, and a run asks about each item at most once.
+- [ ] Started from Launchpad with the region Poland, the week starts on Monday and months and days are named in Polish, as from the terminal.
 - [ ] (Second stage) Closing the window leaves the app in the menu bar, reminders keep arriving, and Snooze and Join work from the notification.

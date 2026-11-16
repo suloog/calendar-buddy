@@ -21,8 +21,15 @@ mod macos;
 pub use macos::{
     SystemAppearance, SystemAutostart, SystemBrowser, SystemInstance, SystemLauncher,
     SystemLinkHandler, SystemNetwork, SystemNotifier, SystemSecretStore, SystemTray, SystemWakeups,
-    in_dock,
+    in_dock, regional,
 };
+
+/// The system's regional settings (`DEC-29`): on Linux the locale's variables name the locale
+/// (`DEC-75`).
+#[cfg(target_os = "linux")]
+pub fn regional() -> calendar_core::regional::Regional {
+    calendar_core::regional::Regional::from_env(|key| std::env::var(key).ok())
+}
 
 /// Whether closing the window hides it while the app stays in the menu bar, rather than ending
 /// it: on macOS the system's event loop has to keep running for the menu bar icon and the

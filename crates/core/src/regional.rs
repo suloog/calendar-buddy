@@ -62,6 +62,15 @@ impl Regional {
         Regional::new(locale_named(&name))
     }
 
+    /// The regional settings as a system that names them itself sets them, as macOS's System
+    /// Settings do (`DEC-226`): the locale `name`, as `pl_PL`, read as `from_env` reads one, and
+    /// the week from day `first_weekday`, counted from 1 for Sunday as Foundation and glibc do.
+    pub fn from_system(name: &str, first_weekday: usize) -> Self {
+        let mut regional = Regional::new(locale_named(name));
+        regional.week_start = (1..first_weekday).fold(Weekday::Sun, |day, _| day.succ());
+        regional
+    }
+
     fn format(&self, date: NaiveDate, day_first: &str, month_first: &str) -> String {
         let pattern = if self.month_first {
             month_first
@@ -259,6 +268,35 @@ mod tests {
         assert_eq!(Regional::from_env(env("de_DE.UTF-8")).locale, Locale::de_DE);
         assert_eq!(Regional::from_env(env("")).locale, Locale::en_US);
         assert_eq!(Regional::from_env(|_| None).locale, Locale::POSIX);
+    }
+
+    /// `TC-11-11`: the locale and the first day of the week as macOS's System Settings give them.
+    #[test]
+    fn tc_11_11_the_locale_and_first_day_system_settings_give_make_the_regional_settings() {
+        // 1. Poland, the week from Monday.
+        let poland = Regional::from_system("pl_PL", 2);
+        assert_eq!(poland.locale, Locale::pl_PL);
+        assert_eq!(poland.week_start, Weekday::Mon);
+        assert_eq!(poland.time(at(15, 0)), "15:00");
+        assert_eq!(poland.month_year(d(2026, 11, 12)), "listopad 2026");
+        // 2. Poland, the week from Sunday as set.
+        let from_sunday = Regional::from_system("pl_PL", 1);
+        assert_eq!(from_sunday.week_start, Weekday::Sun);
+        assert_eq!(from_sunday.month_year(d(2026, 11, 12)), "listopad 2026");
+        // 3. English with the region Poland: no such locale.
+        let english = Regional::from_system("en_PL", 2);
+        assert_eq!(
+            (english.locale, english.week_start),
+            (Locale::POSIX, Weekday::Mon)
+        );
+        // 4. A region override after the locale.
+        let overridden = Regional::from_system("en_US@rg=plzzzz", 2);
+        assert_eq!(
+            (overridden.locale, overridden.week_start),
+            (Locale::en_US, Weekday::Mon)
+        );
+        // Saturday is the last day Foundation counts.
+        assert_eq!(Regional::from_system("pl_PL", 7).week_start, Weekday::Sat);
     }
 
     #[test]

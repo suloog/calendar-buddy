@@ -16,6 +16,7 @@ use calendar_core::platform::{
     Appearance, Autostart, Browser, Instance, LinkHandler, Network, SecretStore, SecretStoreError,
     Wakeups,
 };
+use calendar_core::regional::Regional;
 use calendar_core::texts;
 use calendar_core::theme::Scheme;
 use security_framework::passwords;
@@ -178,6 +179,15 @@ impl Browser for SystemBrowser {
         std::thread::spawn(move || child.wait());
         Ok(())
     }
+}
+
+/// The regional settings System Settings set under General → Language & Region (`DEC-226`): the
+/// locale Foundation names, as `pl_PL`, and the first day of the week chosen there. Whatever
+/// started the app; a Mac sets the locale's variables only in a terminal.
+pub fn regional() -> Regional {
+    let locale = objc2_foundation::NSLocale::currentLocale().localeIdentifier();
+    let first_weekday = objc2_foundation::NSCalendar::currentCalendar().firstWeekday();
+    Regional::from_system(&locale.to_string(), first_weekday)
 }
 
 /// How often the system's light or dark appearance is read again, to follow its changes.
