@@ -3,7 +3,7 @@ id: US-11-06 # US-NN-MM — NN is the parent module, MM a counter inside it; nev
 module: MOD-11
 covers: [MOD-11-F02, MOD-11-F03, MOD-11-F07] # every requirement this story delivers
 ticket: # optional YouTrack ID — filled by /og:sync-youtrack
-status: review # draft | ready | in-progress | review | done | blocked
+status: done # draft | ready | in-progress | review | done | blocked
 priority: must # must | should | nice-to-have — inherited from the requirement
 depends_on: [US-11-01, US-11-03] # story IDs that must be done first
 ---
@@ -15,7 +15,7 @@ depends_on: [US-11-01, US-11-03] # story IDs that must be done first
 | **Module** | `[MOD-11]` macOS — `docs/specs/modules/11-macos/REQUIREMENTS.md` |
 | **Covers** | `MOD-11-F02`, `MOD-11-F03`, `MOD-11-F07` |
 | **Priority** | must |
-| **Status** | review |
+| **Status** | done |
 | **Depends on** | blocked by `US-11-01`, `US-11-03` |
 | **YouTrack** | — |
 | **Open questions** | — |
@@ -27,7 +27,7 @@ Started from the terminal, the app asked for the Keychain's password several tim
 ## Acceptance criteria
 
 - [ ] Started from `~/.cargo/bin` or with `cargo run`, the app brings its bundle up to date and runs as the bundle's copy, in the same terminal; its notifications have the buttons of `US-11-03`.
-- [ ] With a "Calendar Buddy" code signing certificate made in Keychain Access, the next new version's bundle is signed with it; once "Always Allow" was chosen for each account's item, installing and starting a later version asks the Keychain nothing.
+- [ ] With a "Calendar Buddy" code signing certificate made in Certificate Assistant, the next new version's bundle is signed with it; once "Always Allow" was chosen for each account's item, installing and starting a later version asks the Keychain nothing.
 - [ ] Within a run the app asks about each account's Keychain item at most once, however many of its parts read the token.
 
 ## Out of scope / what not to worry about

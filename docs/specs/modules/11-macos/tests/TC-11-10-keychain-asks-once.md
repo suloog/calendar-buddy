@@ -24,7 +24,7 @@ depends_on: [TC-11-04] # test case IDs that must pass first
 ## Preconditions
 
 - A Mac with the app installed and at least one connected Google account; the app quit.
-- In Keychain Access, a self-signed code signing certificate named "Calendar Buddy" (*Certificate Assistant → Create a Certificate…*, "Self Signed Root", "Code Signing").
+- In the login Keychain, a self-signed code signing certificate named "Calendar Buddy", made in Certificate Assistant (`open "/System/Library/CoreServices/Certificate Assistant.app"` — on macOS 27 Keychain Access opens the Passwords app; *Create a Certificate…*, "Self Signed Root", "Code Signing"). It need not be trusted: `security find-identity -p codesigning` lists it with `CSSMERR_TP_NOT_TRUSTED`.
 
 ## Steps
 
